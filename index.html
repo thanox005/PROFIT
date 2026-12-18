@@ -14,7 +14,7 @@
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <title>PROFIT 3.0</title>
-<link href="css/app.css?v=18" rel="stylesheet"/>
+<link href="css/app.css?v=19" rel="stylesheet"/>
 
 
 <!-- ===== PATCH 1 — CSS DO FILTRO NUTRICIONAL ===== -->
@@ -137,22 +137,16 @@
 <div class="xp-track"><div class="xp-fill" id="xpFill"></div></div>
 </div>
 </section>
-<section class="card" data-screen="agua" id="aguaCard">
-<div class="water-head">
-<div class="card-title" style="margin-bottom:0;">💧 Água</div>
-<span class="badge" id="waterStatus">0 / 2,0 L</span>
+<section class="card water-quick" data-screen="home" id="aguaCard">
+<div class="wq-ring" id="wqRing"></div>
+<div class="wq-info">
+<div class="wq-title">ÁGUA HOJE</div>
+<div class="wq-value"><span id="wqAtual">0,00</span> <small id="wqMeta">/ 2,0 L</small></div>
+<div class="wq-sub" id="wqSub">Toque em +250 para registrar</div>
 </div>
-<div class="small-note" style="margin-top:7px;">Acompanhe sua hidratação. A meta fica salva neste dispositivo.</div>
-<div class="water-glasses" id="waterGlasses"></div>
-<div class="water-controls">
-<button class="btn btn-green" id="addWaterBtn" type="button">＋ 250 ml</button>
-<button class="btn btn-light" id="removeWaterBtn" type="button">− 250 ml</button>
-</div>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
-<input class="input" id="waterGoalInput" min="0.5" placeholder="Meta em litros" step="0.1" type="number"/>
-<button class="btn btn-light" id="saveWaterGoalBtn" type="button">🎯 Salvar meta</button>
-</div>
+<button aria-label="Adicionar 250 ml de água" class="wq-add" id="addWaterBtn" type="button">+250<span>ml</span></button>
 </section>
+
 <section class="card" data-screen="perfil" id="configuracaoCard">
 <div class="notif-head">
 <div>
@@ -201,6 +195,16 @@
 <input class="select-small" id="notifTime" type="time" value="12:30"/>
 </div>
 <button class="btn btn-light" id="testNotifBtn" style="width:100%;margin-top:9px;" type="button">🔔 Testar notificação</button>
+<div class="switch-row" style="margin-top:12px;">
+<div class="switch-copy">
+<div class="switch-title">💧 Meta de água</div>
+<div class="switch-sub">Em litros por dia. O cálculo do Perfil sugere 35 ml por kg.</div>
+</div>
+<div style="display:flex;gap:6px;align-items:center;">
+<input class="select-small" id="waterGoalInput" inputmode="decimal" min="0.5" step="0.1" type="number" style="width:76px;"/>
+<button class="btn btn-light" id="saveWaterGoalBtn" type="button">Salvar</button>
+</div>
+</div>
 </section>
 <section class="card" data-screen="home" id="missoesCard">
 <div class="mission-head">
@@ -601,7 +605,7 @@
     </div>
 </section>
 <div class="footer">
-    PROFIT 4.0 (v18) • Consistência antes da perfeição 💚
+    PROFIT 4.0 (v19) • Consistência antes da perfeição 💚
 </div>
 <div aria-label="Atalhos por gesto" class="swipe-shortcut" id="swipeShortcut" role="slider" tabindex="0">
 <div aria-hidden="true" class="swipe-directions">
@@ -614,7 +618,7 @@
 <span class="swipe-handle" id="swipeHandle">•</span>
 </div>
 </main>
-<nav aria-label="Navegação principal" class="bottom-nav" id="profitBottomNav"><button aria-label="Início" class="bottom-nav-btn active" data-screen="home" type="button"><span class="bottom-nav-icon">⌂</span><span class="bottom-nav-label">Início</span></button><button aria-label="Alimentação" class="bottom-nav-btn" data-screen="alimentacao" type="button"><span class="bottom-nav-icon">🍽️</span><span class="bottom-nav-label">Alimentação</span></button><button aria-label="Água" class="bottom-nav-btn" data-screen="agua" type="button"><span class="bottom-nav-icon">💧</span><span class="bottom-nav-label">Água</span></button><button aria-label="Evolução" class="bottom-nav-btn" data-screen="evolucao" type="button"><span class="bottom-nav-icon">📊</span><span class="bottom-nav-label">Evolução</span></button><button aria-label="Perfil" class="bottom-nav-btn" data-screen="perfil" type="button"><span class="bottom-nav-icon">👤</span><span class="bottom-nav-label">Perfil</span></button></nav></div>
+<nav aria-label="Navegação principal" class="bottom-nav" id="profitBottomNav"><button aria-label="Início" class="bottom-nav-btn active" data-screen="home" type="button"><span class="bottom-nav-icon">⌂</span><span class="bottom-nav-label">Início</span></button><button aria-label="Alimentação" class="bottom-nav-btn" data-screen="alimentacao" type="button"><span class="bottom-nav-icon">🍽️</span><span class="bottom-nav-label">Alimentação</span></button><button aria-label="Evolução" class="bottom-nav-btn" data-screen="evolucao" type="button"><span class="bottom-nav-icon">📊</span><span class="bottom-nav-label">Evolução</span></button><button aria-label="Perfil" class="bottom-nav-btn" data-screen="perfil" type="button"><span class="bottom-nav-icon">👤</span><span class="bottom-nav-label">Perfil</span></button></nav></div>
 <div id="loginGate" role="dialog" aria-modal="true" aria-labelledby="gateTitulo" style="display:none">
 <div class="gate-box">
 <div class="gate-logo">🌱</div>
@@ -684,10 +688,10 @@
 </div>
 </div>
 </div>
-<script src="js/foods.js?v=18"></script>
-<script src="js/nutrition.js?v=18"></script>
-<script src="js/app.js?v=18"></script>
-<script src="js/navigation.js?v=18"></script>
+<script src="js/foods.js?v=19"></script>
+<script src="js/nutrition.js?v=19"></script>
+<script src="js/app.js?v=19"></script>
+<script src="js/navigation.js?v=19"></script>
 <div class="profit-config-modal" id="profitConfigModal" aria-hidden="true">
   <div class="profit-config-backdrop" data-close-config="1"></div>
   <div class="profit-config-panel" role="dialog" aria-modal="true" aria-label="Configuração do PROFIT">
@@ -728,11 +732,11 @@
   </div>
 </div>
 
-<script src="js/engine.js?v=18"></script>
+<script src="js/engine.js?v=19"></script>
 
-<script src="js/goals.js?v=18"></script>
-<script src="js/estimativa.js?v=18"></script>
-<script src="js/recomendacao.js?v=18"></script>
+<script src="js/goals.js?v=19"></script>
+<script src="js/estimativa.js?v=19"></script>
+<script src="js/recomendacao.js?v=19"></script>
 <div class="reward-modal" id="profitRewardModal" role="dialog" aria-modal="true" aria-labelledby="rewardModalTitle">
   <div class="reward-dialog">
     <div class="reward-dialog-head"><div><h2 id="rewardModalTitle">🎁 Suas conquistas</h2><div class="small-note" id="rewardModalSub">Escolha uma recompensa desbloqueada.</div></div><button class="reward-close" id="rewardCloseBtn" type="button" aria-label="Fechar">×</button></div>
@@ -745,17 +749,17 @@
     <div class="small-note" style="margin-top:10px">Dica: se o compartilhamento direto não estiver disponível no navegador, use “Salvar imagem” e publique pelo Instagram ou WhatsApp.</div>
   </div>
 </div>
-<script src="js/rewards.js?v=18"></script>
+<script src="js/rewards.js?v=19"></script>
 
-<script src="js/reminders.js?v=18"></script>
+<script src="js/reminders.js?v=19"></script>
 
 <!-- ===== PATCH 5 — CONTROLES DO FILTRO NUTRICIONAL ===== -->
-<script src="js/nutrition-ui.js?v=18"></script>
+<script src="js/nutrition-ui.js?v=19"></script>
 
-<script src="js/config.js?v=18"></script>
-<script src="js/sync.js?v=18"></script>
-<script src="js/instalar.js?v=18"></script>
-<script src="js/altura.js?v=18"></script>
-<script src="js/ajustes.js?v=18"></script>
+<script src="js/config.js?v=19"></script>
+<script src="js/sync.js?v=19"></script>
+<script src="js/instalar.js?v=19"></script>
+<script src="js/altura.js?v=19"></script>
+<script src="js/ajustes.js?v=19"></script>
 </body>
 </html>

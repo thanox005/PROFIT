@@ -1356,3 +1356,25 @@ body.light .theme-btn,html.light .theme-btn,html[data-theme="light"] .theme-btn{
 .atividade-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;margin-top:6px}
 .atividade-row .btn{width:auto;margin-top:0;padding:10px 12px;white-space:nowrap}
 .atividade-row .input{margin-top:4px}
+
+/* ===== v19 — Água rápida na tela inicial ===== */
+.bottom-nav{grid-template-columns:repeat(4,1fr);}
+main.content > section.water-quick.screen-active{display:flex;}
+.water-quick{display:flex;align-items:center;gap:14px;padding:14px 16px;}
+.wq-ring{--p:0;position:relative;width:54px;height:54px;border-radius:50%;flex:0 0 54px;
+  background:conic-gradient(#38bdf8 calc(var(--p)*1%),color-mix(in srgb,#38bdf8 14%,transparent) 0);}
+.wq-ring::after{content:"💧";position:absolute;inset:6px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:20px;}
+.wq-info{flex:1;min-width:0;}
+.wq-title{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.02em;}
+.wq-value{font-size:20px;font-weight:800;color:var(--text);margin-top:1px;}
+.wq-value small{font-size:13px;font-weight:600;color:var(--muted);}
+.wq-sub{font-size:12px;color:var(--muted);margin-top:2px;min-height:16px;}
+.wq-sub button{background:none;border:0;color:#38bdf8;font:inherit;font-weight:700;padding:0;cursor:pointer;}
+.wq-add{flex:0 0 auto;border:0;border-radius:18px;padding:12px 14px;min-width:76px;min-height:48px;background:#0ea5e9;color:#fff;font-weight:800;font-size:15px;line-height:1.1;cursor:pointer;box-shadow:0 6px 16px rgba(14,165,233,.35);transition:transform .12s;}
+.wq-add span{display:block;font-size:11px;font-weight:600;opacity:.9;}
+.wq-add:active{transform:scale(.94);}
+.water-quick.done .wq-ring{background:conic-gradient(var(--green) 100%,transparent 0);}
+.water-quick.done .wq-add{background:var(--green);box-shadow:0 6px 16px rgba(34,197,94,.35);}
+@keyframes wqPop{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+.wq-ring.pop{animation:wqPop .35s ease-out;}
+@media (prefers-reduced-motion:reduce){.wq-ring.pop{animation:none;}.wq-add{transition:none;}}

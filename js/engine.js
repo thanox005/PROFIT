@@ -37,7 +37,7 @@
     const tdee = bmr*atividade;
     const ajuste = objetivo==="emagrecer" ? .85 : objetivo==="ganhar" ? 1.10 : 1;
     const kcal = Math.max(1200,Math.round(tdee*ajuste/10)*10);
-    const protKg = objetivo==="emagrecer" ? 1.8 : 1.8;
+    const protKg = 2;
     const proteina = peso*protKg;
     const gordura = peso*.8;
     const carbo = Math.max(0,(kcal-(proteina*4)-(gordura*9))/4);

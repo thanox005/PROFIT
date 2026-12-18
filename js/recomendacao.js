@@ -13,12 +13,8 @@
   function salvarPerfil(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} }
   function nivelNome(a) { return NIVEIS[String(a)] || 'Personalizado'; }
 
-  /* Proteína por kg conforme a atividade; ganho de massa usa no mínimo 1,8 g/kg. */
-  function proteinaKg(atividade, objetivo) {
-    var k = atividade <= 1.375 ? 1.4 : (atividade <= 1.55 ? 1.6 : 1.8);
-    if (objetivo === 'ganhar') k = Math.max(k, 1.8);
-    return k;
-  }
+  /* Proteína: 2 g por kg do peso atual. */
+  function proteinaKg() { return 2; }
 
   /* Cálculo puro (sem tela). d.ajuste = ajuste do prazo em kcal/dia, ou null. */
   function calcularPuro(d) {

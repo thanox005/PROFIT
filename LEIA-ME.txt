@@ -20,8 +20,18 @@ PUBLICAR
 4. O endereço será https://SEU-USUARIO.github.io/profit/
 
 ATUALIZAR
-- Troque os arquivos e aumente CACHE_VERSION em sw.js (profit-v3 > profit-v4),
+- Troque os arquivos e aumente CACHE_VERSION em sw.js (ex.: profit-v19 > profit-v20)
+  e o ?v= dos arquivos no index.html,
   senão quem já instalou pode continuar vendo a versão antiga.
 
 CONFIGURAÇÃO DO LOGIN
 - Edite js/config.js (Client ID e URL do Apps Script). Sem isso, o login não aparece.
+
+NOVIDADES v19
+- Água virou um cartão rápido no Início (+250 ml, com "desfazer"). A aba Água saiu do menu.
+- Meta de água agora fica em Perfil > Lembretes/Configuração.
+- Proteína recomendada: 2 g por kg do peso atual.
+- Nomes de alimentos são tratados antes de aparecer na tela.
+- Offline funciona desde a primeira visita (cache ignora o ?v=).
+- Removidas as cópias duplicadas de .js/.css que ficavam fora das pastas js/ e css/.
+  Ao subir no GitHub, APAGUE da raiz do repositório os .js e o app.css soltos e o arquivo "download".

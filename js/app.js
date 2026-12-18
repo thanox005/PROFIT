@@ -103,6 +103,10 @@ function formatarData(data){
 }
 
 
+function escHtml(txt){
+    return String(txt == null ? "" : txt).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
 function normalizar(txt){
 
     return String(txt)
@@ -565,7 +569,7 @@ function renderAlimentos(){
             <div class="food-info">
 
                 <div class="food-name">
-                    ${item.name}
+                    ${escHtml(item.name)}
                     ${item.personalizado ? '<span class="custom-badge">MEU</span>' : ''}
                 </div>
 
@@ -955,7 +959,7 @@ function montarEdicaoEntrada(entry,item){
 
     entry.innerHTML = `
         <div>
-            <div class="entry-name">${item.alimento}</div>
+            <div class="entry-name">${escHtml(item.alimento)}</div>
             <div class="entry-meta" data-previa></div>
             <div class="entry-edit-row">
                 <input class="input" data-peso inputmode="decimal" min="1" step="any" type="number" value="${Number(item.gramas) || ""}" placeholder="Gramas">
@@ -1100,7 +1104,7 @@ function renderDiario(){
                 <div class="meal-title">
 
                     <span>
-                        ${refeicoes[tipo].nome}
+                        ${escHtml(refeicoes[tipo].nome)}
                     </span>
 
                     <span class="meal-total">
@@ -1132,7 +1136,7 @@ function renderDiario(){
                     <div>
 
                         <div class="entry-name">
-                            ${item.alimento}
+                            ${escHtml(item.alimento)}
                         </div>
 
                         <div class="entry-meta">
@@ -2852,44 +2856,51 @@ function salvarAgua(){
     salvarJSONStorage("nutri_agua",agua);
 }
 
-function renderAgua(){
+function renderAgua(msgHtml){
     const total = aguaDoDia();
     const metaMl = Math.max(500,Math.round(metaAgua * 1000));
-    const copos = Math.max(1,Math.ceil(metaMl / 250));
-    const cheios = Math.min(copos,Math.floor(total / 250));
+    const pct = Math.min(100,Math.round(total/metaMl*100));
+    const bateu = total >= metaMl;
 
-    const container = $("waterGlasses");
-    if(container){
-        container.innerHTML = "";
-        for(let i=0;i<Math.min(copos,24);i++){
-            const div = document.createElement("div");
-            div.className = "water-glass" + (i < cheios ? " filled" : "");
-            div.textContent = i < cheios ? "💧" : "○";
-            container.appendChild(div);
-        }
-    }
-
-    if($("waterStatus")){
-        $("waterStatus").textContent =
-            numero(total/1000) + " / " + numero(metaAgua) + " L";
+    if($("wqRing")) $("wqRing").style.setProperty("--p",pct);
+    if($("aguaCard")) $("aguaCard").classList.toggle("done",bateu);
+    if($("wqAtual")) $("wqAtual").textContent = (total/1000).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});
+    if($("wqMeta")) $("wqMeta").textContent = "/ " + numero(metaAgua) + " L";
+    const sub = $("wqSub");
+    if(sub){
+        if(msgHtml) sub.innerHTML = msgHtml;
+        else if(bateu) sub.textContent = "Meta batida! 🎉";
+        else if(total === 0) sub.textContent = "Toque em +250 para registrar";
+        else sub.textContent = "Faltam " + ((metaMl-total)/1000).toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2}) + " L";
     }
     if($("waterGoalInput") && document.activeElement !== $("waterGoalInput")){
         $("waterGoalInput").value = metaAgua;
     }
 }
 
+let aguaDesfazerTimer = null;
 function adicionarAgua(delta){
-    agua[dataAtual] = Math.max(0,aguaDoDia()+delta);
+    const antes = aguaDoDia();
+    agua[dataAtual] = Math.max(0,antes+delta);
     salvarAgua();
-    renderAgua();
+    clearTimeout(aguaDesfazerTimer);
+    if(delta > 0){
+        renderAgua("+" + delta + " ml registrado · <button type=\"button\" id=\"wqUndo\">desfazer</button>");
+        const undo = $("wqUndo");
+        if(undo) undo.onclick = () => adicionarAgua(-delta);
+        aguaDesfazerTimer = setTimeout(() => renderAgua(), 4000);
+        const ring = $("wqRing");
+        if(ring){ ring.classList.remove("pop"); void ring.offsetWidth; ring.classList.add("pop"); }
+    } else {
+        renderAgua();
+    }
     atualizarGamificacao();
-    if(aguaDoDia() >= metaAgua*1000 && aguaDoDia()-delta < metaAgua*1000){
+    if(aguaDoDia() >= metaAgua*1000 && antes < metaAgua*1000){
         toast("Meta de água concluída! 💧 +30 XP");
     }
 }
 
 if($("addWaterBtn")) $("addWaterBtn").onclick = () => adicionarAgua(250);
-if($("removeWaterBtn")) $("removeWaterBtn").onclick = () => adicionarAgua(-250);
 if($("saveWaterGoalBtn")) $("saveWaterGoalBtn").onclick = () => {
     const valor = Number(String($("waterGoalInput").value || "").replace(",","."));
     if(!Number.isFinite(valor) || valor < 0.5){

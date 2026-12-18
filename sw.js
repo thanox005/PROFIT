@@ -1,6 +1,6 @@
 /* PROFIT — Service Worker (offline).
    Ao publicar uma nova versão do app, aumente CACHE_VERSION (ex.: profit-v4). */
-const CACHE_VERSION = "profit-v18";
+const CACHE_VERSION = "profit-v19";
 const ARQUIVOS = [
   "./",
   "./index.html",
@@ -68,7 +68,7 @@ self.addEventListener("fetch", event => {
 
   /* Demais arquivos: cache primeiro, atualiza em segundo plano. */
   event.respondWith(
-    caches.match(req).then(emCache => {
+    caches.match(req, {ignoreSearch: true}).then(emCache => {
       const rede = fetch(req).then(resp => {
         if(resp && resp.status === 200){
           const copia = resp.clone();
