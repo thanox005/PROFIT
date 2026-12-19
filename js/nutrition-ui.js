@@ -78,7 +78,7 @@
   function metas(){
     try{
       var p=JSON.parse(localStorage.getItem('profit_nutrition_profile_v31')||'{}');
-      return {p:Number(p.proteina)||0, c:Number(p.carbo)||0, g:Number(p.gordura)||0};
+      return {p:Number(p.proteina)||0, c:Number(p.carbo)||0, g:Number(p.gordura)||0, f:Number(p.fibras)||0};
     }catch(e){ return {p:0,c:0,g:0}; }
   }
   function barra(id,valor,meta){
@@ -88,10 +88,10 @@
   }
   function atualizarBarrasMacros(){
     var itens=(typeof diario==='function')?diario():[];
-    var t={p:0,c:0,g:0};
-    itens.forEach(function(i){ t.p+=Number(i.p||0); t.c+=Number(i.c||0); t.g+=Number(i.g||0); });
+    var t={p:0,c:0,g:0,f:0};
+    itens.forEach(function(i){ t.p+=Number(i.p||0); t.c+=Number(i.c||0); t.g+=Number(i.g||0); t.f+=(typeof fibraDoItem==='function'?fibraDoItem(i):Number(i.f||0)); });
     var m=metas();
-    barra('barP',t.p,m.p); barra('barC',t.c,m.c); barra('barG',t.g,m.g);
+    barra('barP',t.p,m.p); barra('barC',t.c,m.c); barra('barG',t.g,m.g); barra('barF',t.f,m.f);
   }
   window.atualizarBarrasMacros=atualizarBarrasMacros;
   var original=window.atualizarResumo;

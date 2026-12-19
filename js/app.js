@@ -580,7 +580,7 @@ function renderAlimentos(){
                     </span>
 
                     por 100g •
-                    ${numero(item.p)}g proteína
+                    ${numero(item.p)}g proteína${Number(item.f) > 0 ? ` • ${numero(item.f)}g fibra` : ""}
 
                 </div>
 
@@ -836,6 +836,10 @@ $("adicionarBtn").onclick = () => {
 
         g:
             selecionado.g *
+            fator,
+
+        f:
+            (Number(selecionado.f) || 0) *
             fator
 
     };
@@ -925,6 +929,21 @@ const refeicoes = {
 
 let entradaEditandoItem = null;
 
+function fibraBase(nome){
+    const base = listaCompletaAlimentos().find(
+        a => normalizar(a.name) === normalizar(nome)
+    );
+    return base ? (Number(base.f) || 0) : 0;
+}
+
+/* Fibra do item do diário. Itens antigos (sem "f") usam a base de alimentos. */
+function fibraDoItem(item){
+    if(item.f !== undefined && item.f !== null) return Number(item.f) || 0;
+    const gramas = Number(item.gramas);
+    if(!(gramas > 0)) return 0;
+    return fibraBase(item.alimento) * gramas / 100;
+}
+
 function fatorPorGramaEntrada(item){
 
     const gramas = Number(item.gramas);
@@ -934,7 +953,8 @@ function fatorPorGramaEntrada(item){
             kcal:Number(item.kcal || 0) / gramas,
             p:Number(item.p || 0) / gramas,
             c:Number(item.c || 0) / gramas,
-            g:Number(item.g || 0) / gramas
+            g:Number(item.g || 0) / gramas,
+            f:fibraDoItem(item) / gramas
         };
     }
 
@@ -948,9 +968,9 @@ function fatorPorGramaEntrada(item){
         kcal:base.kcal / 100,
         p:base.p / 100,
         c:base.c / 100,
-        g:base.g / 100
+        g:base.g / 100,
+        f:(Number(base.f) || 0) / 100
     };
-
 }
 
 function montarEdicaoEntrada(entry,item){
@@ -1020,6 +1040,7 @@ function montarEdicaoEntrada(entry,item){
         item.p = fator.p * peso;
         item.c = fator.c * peso;
         item.g = fator.g * peso;
+        item.f = (fator.f || 0) * peso;
 
         entradaEditandoItem = null;
 
@@ -1236,6 +1257,9 @@ function atualizarResumo(){
                 g:0
             }
         );
+
+    totais.f = itens.reduce((s,item) => s + fibraDoItem(item), 0);
+    if($("totalF")) $("totalF").textContent = numero(totais.f);
 
     $("totalKcal")
         .textContent =
@@ -2563,6 +2587,7 @@ function abrirEdicaoAlimento(id){
     $("novoAlimentoProteina").value = alvo.p;
     $("novoAlimentoCarbo").value = alvo.c;
     $("novoAlimentoGordura").value = alvo.g;
+    $("novoAlimentoFibra").value = alvo.f || "";
 
     $("modalAlimentoTitulo").textContent = "✏️ Editar alimento";
     $("salvarNovoAlimentoBtn").textContent = "💾 Salvar alterações";
@@ -2598,7 +2623,8 @@ function limparFormularioNovoAlimento(){
         "novoAlimentoKcal",
         "novoAlimentoProteina",
         "novoAlimentoCarbo",
-        "novoAlimentoGordura"
+        "novoAlimentoGordura",
+        "novoAlimentoFibra"
     ].forEach(id => {
         if($(id)) $(id).value = "";
     });
@@ -2616,6 +2642,7 @@ function salvarNovoAlimento(){
     const p = numeroFormulario("novoAlimentoProteina");
     const c = numeroFormulario("novoAlimentoCarbo");
     const g = numeroFormulario("novoAlimentoGordura");
+    const f = numeroFormulario("novoAlimentoFibra");
 
     if(!nome){
         toast("Informe o nome do alimento.");
@@ -2633,8 +2660,8 @@ function salvarNovoAlimento(){
         return;
     }
 
-    if(!Number.isFinite(c) || c < 0 || !Number.isFinite(g) || g < 0){
-        toast("Revise carboidratos e gorduras.");
+    if(!Number.isFinite(c) || c < 0 || !Number.isFinite(g) || g < 0 || !Number.isFinite(f) || f < 0){
+        toast("Revise carboidratos, gorduras e fibras.");
         return;
     }
 
@@ -2662,6 +2689,7 @@ function salvarNovoAlimento(){
             alvo.p = p;
             alvo.c = c;
             alvo.g = g;
+            alvo.f = f;
 
             salvarAlimentosPersonalizados();
 
@@ -2687,6 +2715,7 @@ function salvarNovoAlimento(){
         p:p,
         c:c,
         g:g,
+        f:f,
         personalizado:true
     };
 
@@ -3372,7 +3401,12 @@ if("serviceWorker" in navigator && (location.protocol === "https:" || location.h
         const target = selects[direction].value;
         const el = document.getElementById(target);
 
-        if(el){
+        if(el && el.closest("#profitConfigBody")){
+            /* v20: configurações ficam no painel do botão Configuração. */
+            const btn = document.getElementById("abrirConfiguracaoBtn");
+            if(btn) btn.click();
+        }
+        else if(el){
             /* V1: abre a tela correspondente antes de posicionar no cartão. */
             const tela = el.dataset.screen;
             if(window.profitIrParaTela && tela){

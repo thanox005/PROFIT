@@ -1,6 +1,6 @@
 /* PROFIT — Service Worker (offline).
    Ao publicar uma nova versão do app, aumente CACHE_VERSION (ex.: profit-v4). */
-const CACHE_VERSION = "profit-v19";
+const CACHE_VERSION = "profit-v20";
 const ARQUIVOS = [
   "./",
   "./index.html",

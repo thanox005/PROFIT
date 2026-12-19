@@ -1378,3 +1378,7 @@ main.content > section.water-quick.screen-active{display:flex;}
 @keyframes wqPop{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
 .wq-ring.pop{animation:wqPop .35s ease-out;}
 @media (prefers-reduced-motion:reduce){.wq-ring.pop{animation:none;}.wq-add{transition:none;}}
+
+/* ===== v20 — Fibras no "Seu dia" ===== */
+.summary-item.summary-fibra{grid-column:1/-1;}
+.summary-item.summary-fibra .mbar span{background:#a3a35a;}

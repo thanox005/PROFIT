@@ -229,7 +229,20 @@
   function iniciar() {
     var p = lerPerfil();
     var sel = $('perfilAtividade');
-    if (sel && p.atividade) sel.value = String(p.atividade);
+    if (sel && p.atividade) {
+      sel.value = String(p.atividade);
+      if (sel.selectedIndex < 0) sel.value = '1.55';
+    }
+    /* v20: o nível de atividade é salvo assim que for escolhido (antes só salvava no botão Salvar). */
+    if (sel && !sel.dataset.autoSalvar) {
+      sel.dataset.autoSalvar = '1';
+      sel.addEventListener('change', function () {
+        var q = lerPerfil();
+        q.atividade = Number(sel.value) || 1.55;
+        salvarPerfil(q);
+        if (typeof toast === 'function') toast(q.kcal ? 'Atividade salva. Toque em "Atualizar recomendação" para recalcular.' : 'Nível de atividade salvo.');
+      });
+    }
     var b = $('calcularMetasBtn');
     if (b) b.onclick = calcularUI;
     ligarSalvar();

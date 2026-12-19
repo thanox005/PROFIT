@@ -141,5 +141,7 @@
   if($("adiarMedidasBtn"))$("adiarMedidasBtn").onclick=()=>{localStorage.setItem(RKEY,dataISO());closeMeasurePrompt();toast("Lembrete adiado para depois.");};
   document.querySelectorAll("[data-close-medidas]").forEach(x=>x.addEventListener("click",closeMeasurePrompt));
 
+  /* v20: Lembretes, metas e backup ficam só dentro do botão Configuração. */
+  (function(){const body=$("profitConfigBody");if(!body)return;["configuracaoCard","backupCard"].forEach(id=>{const el=$(id);if(el&&!body.contains(el))body.appendChild(el);});})();
   carregarNutritionUI(); preencherMedidas(); renderShortcutSetting(); applyShortcutVisibility(); atualizarLembrete();
 })();

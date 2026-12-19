@@ -12,6 +12,7 @@
 
   function carregarPerfil(){
     const map={perfilSexo:"sexo",perfilIdade:"idade",perfilAltura:"altura",perfilPesoAtual:"peso",perfilPesoMeta:"pesoMeta",perfilObjetivo:"objetivo"};
+    if(profile.objetivo==="perder")profile.objetivo="emagrecer";
     Object.keys(map).forEach(id=>{if($(id)&&profile[map[id]]!==undefined)$(id).value=profile[map[id]];});
     if($('perfilDadosStatus')) $('perfilDadosStatus').textContent=profile.pesoMeta?"Peso desejado: "+fmt(profile.pesoMeta)+" kg":"Você ainda não definiu seu peso desejado.";
     renderWeightGoal();
@@ -76,7 +77,9 @@
       if(!card.dataset.celebrated){card.dataset.celebrated="1";const burst=document.createElement("div");burst.className="profit-goal-burst";["🎉","⭐","💚","🔥","🏆","✨"].forEach((e,i)=>{const sp=document.createElement("span");sp.textContent=e;sp.style.setProperty("--x",((i-2.5)*42)+"px");sp.style.setProperty("--y",(-45-Math.abs(i-2.5)*18)+"px");sp.style.setProperty("--r",((i-2.5)*22)+"deg");burst.appendChild(sp);});card.appendChild(burst);setTimeout(()=>burst.remove(),1500);}
     } else delete card.dataset.celebrated;
   }
-  document.querySelectorAll("[data-goal-mode]").forEach(btn=>btn.addEventListener("click",()=>{goalMode=btn.dataset.goalMode;localStorage.setItem(GOAL_MODE_KEY,goalMode);profile.objetivo=goalMode;try{localStorage.setItem(KEY,JSON.stringify(profile));}catch(e){};renderGoalMode();celebrarMeta();}));
+  /* v20: relê o perfil salvo antes de gravar (a cópia antiga em memória apagava o nível de atividade
+     e a recomendação) e usa os mesmos valores do select de objetivo do Perfil. */
+  document.querySelectorAll("[data-goal-mode]").forEach(btn=>btn.addEventListener("click",()=>{goalMode=btn.dataset.goalMode;localStorage.setItem(GOAL_MODE_KEY,goalMode);let atual={};try{atual=JSON.parse(localStorage.getItem(KEY)||"{}");}catch(e){atual={};}atual.objetivo=goalMode==="perder"?"emagrecer":goalMode;profile=atual;try{localStorage.setItem(KEY,JSON.stringify(atual));}catch(e){};if($("perfilObjetivo"))$("perfilObjetivo").value=atual.objetivo;renderGoalMode();celebrarMeta();}));
   renderGoalMode();
   if($("salvarPerfilDadosBtn"))$("salvarPerfilDadosBtn").onclick=salvarPerfilDados;
   // Sincroniza o perfil depois que o app original terminar de carregar.

@@ -56,7 +56,7 @@
     var kcal = Number(localStorage.getItem('nutri_meta') || 0);
     var p = {};
     try { p = JSON.parse(localStorage.getItem('profit_nutrition_profile_v31') || '{}'); } catch (e) {}
-    return { kcal: kcal, p: Number(p.proteina) || 0, c: Number(p.carbo) || 0, g: Number(p.gordura) || 0 };
+    return { kcal: kcal, p: Number(p.proteina) || 0, c: Number(p.carbo) || 0, g: Number(p.gordura) || 0, f: Number(p.fibras) || 0 };
   }
   function txt(meta, unidade) {
     if (!meta) return 'Calcule sua recomendação no Perfil';
@@ -75,10 +75,12 @@
   }
   function atualizarRotulos() {
     var m = metas();
-    var bK = $('progressBar'), bP = $('barP'), bC = $('barC'), bG = $('barG');
+    var bK = $('progressBar'), bP = $('barP'), bC = $('barC'), bG = $('barG'), bF = $('barF');
     var rK = bK && rotulo('rotuloKcal', bK.parentElement);
     if (rK) rK.textContent = txt(m.kcal, ' kcal');
     var pares = [['rotuloP', bP, m.p], ['rotuloC', bC, m.c], ['rotuloG', bG, m.g]];
+    var rF = bF && rotulo('rotuloF', bF.parentElement);
+    if (rF) rF.textContent = m.f ? 'meta ' + Math.round(m.f) + ' g' : 'Calcule sua recomendação no Perfil';
     pares.forEach(function (x) {
       if (!x[1]) return;
       var r = rotulo(x[0], x[1].parentElement);
