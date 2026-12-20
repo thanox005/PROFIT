@@ -14,7 +14,7 @@
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <title>PROFIT 3.0</title>
-<link href="css/app.css?v=22" rel="stylesheet"/>
+<link href="css/app.css?v=23" rel="stylesheet"/>
 
 
 <!-- ===== PATCH 1 — CSS DO FILTRO NUTRICIONAL ===== -->
@@ -612,7 +612,7 @@
     </div>
 </section>
 <div class="footer">
-    PROFIT 4.0 (v22) • Consistência antes da perfeição 💚
+    PROFIT 4.0 (v23) • Consistência antes da perfeição 💚
 </div>
 <div aria-label="Atalhos por gesto" class="swipe-shortcut" id="swipeShortcut" role="slider" tabindex="0">
 <div aria-hidden="true" class="swipe-directions">
@@ -647,7 +647,7 @@
 </div>
 <div class="toast" id="toast"></div>
 <!-- =========================================================
-     MODAL — STORY DA REFEIÇÃO (v22)
+     MODAL — STORY DA REFEIÇÃO (v23)
 ========================================================= -->
 <div aria-hidden="true" class="modal-backdrop" id="storyModal">
 <div aria-labelledby="storyTitulo" aria-modal="true" class="food-modal story-modal" role="dialog">
@@ -659,17 +659,29 @@
 <div class="modal-sub">Qual refeição? Só aparecem as refeições com alimentos neste dia.</div>
 <div class="story-refeicoes" id="storyRefeicoes"></div>
 </div>
+<div hidden id="storyPassoFoto">
+<div class="modal-sub">Tire a foto do prato ou escolha uma da galeria. O modelo fica por cima da foto.</div>
+<div class="story-foto-grande">
+<button id="storyCameraBtn" type="button"><span>📷</span>Câmera</button>
+<button id="storyGaleriaBtn" type="button"><span>🖼️</span>Galeria</button>
+</div>
+<button class="story-sem-foto" id="storySemFotoBtn" type="button">Continuar sem foto</button>
+</div>
 <div hidden id="storyPassoEditor">
-<div class="story-previa"><canvas aria-label="Prévia do story" id="storyCanvas" role="img"></canvas></div>
-<button class="btn btn-light story-foto" id="storyFotoBtn" type="button">📷 Escolher foto do prato</button>
-<input accept="image/*" hidden id="storyFotoInput" type="file"/>
+<div class="story-previa"><canvas aria-label="Prévia do story" id="storyCanvas" role="img" width="1080" height="1920" style="width:180px;height:320px"></canvas></div>
+<div class="story-foto-acoes">
+<button id="storyCameraBtn2" type="button">📷 Câmera</button>
+<button id="storyGaleriaBtn2" type="button">🖼️ Galeria</button>
+</div>
 <div class="story-modelos" id="storyModelos" role="group" aria-label="Modelos de story"></div>
 <div class="modal-actions">
 <button class="btn btn-light" id="storyBaixarBtn" type="button">📥 Baixar</button>
 <button class="btn btn-green" id="storyCompartilharBtn" type="button">📤 Compartilhar</button>
 </div>
-<button class="btn story-trocar" id="storyTrocarBtn" type="button">↩ Trocar refeição</button>
+<button class="story-trocar" id="storyTrocarBtn" type="button">↩ Trocar refeição</button>
 </div>
+<input accept="image/*" capture="environment" hidden id="storyCameraInput" type="file"/>
+<input accept="image/*" hidden id="storyGaleriaInput" type="file"/>
 </div>
 </div>
 <!-- =========================================================
@@ -722,10 +734,10 @@
 </div>
 </div>
 </div>
-<script src="js/foods.js?v=22"></script>
-<script src="js/nutrition.js?v=22"></script>
-<script src="js/app.js?v=22"></script>
-<script src="js/navigation.js?v=22"></script>
+<script src="js/foods.js?v=23"></script>
+<script src="js/nutrition.js?v=23"></script>
+<script src="js/app.js?v=23"></script>
+<script src="js/navigation.js?v=23"></script>
 <div class="profit-config-modal" id="profitConfigModal" aria-hidden="true">
   <div class="profit-config-backdrop" data-close-config="1"></div>
   <div class="profit-config-panel" role="dialog" aria-modal="true" aria-label="Configuração do PROFIT">
@@ -766,11 +778,11 @@
   </div>
 </div>
 
-<script src="js/engine.js?v=22"></script>
+<script src="js/engine.js?v=23"></script>
 
-<script src="js/goals.js?v=22"></script>
-<script src="js/estimativa.js?v=22"></script>
-<script src="js/recomendacao.js?v=22"></script>
+<script src="js/goals.js?v=23"></script>
+<script src="js/estimativa.js?v=23"></script>
+<script src="js/recomendacao.js?v=23"></script>
 <div class="reward-modal" id="profitRewardModal" role="dialog" aria-modal="true" aria-labelledby="rewardModalTitle">
   <div class="reward-dialog">
     <div class="reward-dialog-head"><div><h2 id="rewardModalTitle">🎁 Suas conquistas</h2><div class="small-note" id="rewardModalSub">Escolha uma recompensa desbloqueada.</div></div><button class="reward-close" id="rewardCloseBtn" type="button" aria-label="Fechar">×</button></div>
@@ -783,18 +795,19 @@
     <div class="small-note" style="margin-top:10px">Dica: se o compartilhamento direto não estiver disponível no navegador, use “Salvar imagem” e publique pelo Instagram ou WhatsApp.</div>
   </div>
 </div>
-<script src="js/rewards.js?v=22"></script>
-<script src="js/story.js?v=22"></script>
+<script src="js/rewards.js?v=23"></script>
+<script src="js/atualizacao.js?v=23"></script>
+<script src="js/story.js?v=23"></script>
 
-<script src="js/reminders.js?v=22"></script>
+<script src="js/reminders.js?v=23"></script>
 
 <!-- ===== PATCH 5 — CONTROLES DO FILTRO NUTRICIONAL ===== -->
-<script src="js/nutrition-ui.js?v=22"></script>
+<script src="js/nutrition-ui.js?v=23"></script>
 
-<script src="js/config.js?v=22"></script>
-<script src="js/sync.js?v=22"></script>
-<script src="js/instalar.js?v=22"></script>
-<script src="js/altura.js?v=22"></script>
-<script src="js/ajustes.js?v=22"></script>
+<script src="js/config.js?v=23"></script>
+<script src="js/sync.js?v=23"></script>
+<script src="js/instalar.js?v=23"></script>
+<script src="js/altura.js?v=23"></script>
+<script src="js/ajustes.js?v=23"></script>
 </body>
 </html>

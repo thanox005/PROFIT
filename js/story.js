@@ -1,4 +1,4 @@
-/* story.js — PROFIT 4.0 (v22)
+/* story.js — PROFIT 4.0 (v23)
    Story da refeição: a pessoa escolhe uma refeição do dia, coloca a foto do prato
    e o app gera a imagem pronta no tamanho do story do Instagram (1080 × 1920),
    com 15 modelos. Baixar salva o PNG; Compartilhar abre os apps do celular.
@@ -690,9 +690,47 @@
 
   /* ---------------- tela ---------------- */
 
+  /* Estilos do Story ficam aqui dentro: assim a tela funciona mesmo que o celular
+     ainda esteja com o app.css antigo guardado (primeira abertura após atualizar). */
+  const CSS = `
+#diarioCard .story-titulo{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+#diarioCard .story-abrir{background:#14532d;color:#bbf7d0;border:1px solid #22c55e;border-radius:12px;min-height:40px;padding:8px 12px;font-size:12px;font-weight:bold;cursor:pointer}
+#storyModal .story-modal{max-height:94vh;overflow:auto;-webkit-overflow-scrolling:touch}
+#storyModal .story-refeicoes{display:grid;gap:8px}
+#storyModal .story-refeicao{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;min-height:58px;padding:11px 14px;border-radius:14px;border:1px solid var(--border,rgba(148,163,184,.25));background:var(--soft,#172338);color:var(--text,#f8fafc);text-align:left;font:inherit;cursor:pointer;touch-action:manipulation}
+#storyModal .story-refeicao:active{transform:scale(.98)}
+#storyModal .story-refeicao strong{font-size:15px}
+#storyModal .story-refeicao span{font-size:12px;color:var(--muted,#94a3b8)}
+#storyModal .story-foto-grande{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 10px}
+#storyModal .story-foto-grande button{min-height:96px;border-radius:16px;border:1px solid #22c55e;background:#14532d;color:#bbf7d0;font:inherit;font-weight:bold;font-size:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;touch-action:manipulation}
+#storyModal .story-foto-grande button span{font-size:28px;line-height:1}
+#storyModal .story-sem-foto,#storyModal .story-trocar{width:100%;min-height:44px;margin-top:8px;border-radius:12px;background:transparent;color:var(--muted,#94a3b8);border:1px solid var(--border,rgba(148,163,184,.25));font:inherit;cursor:pointer}
+#storyModal .story-previa{display:flex;justify-content:center;margin:4px 0 10px}
+#storyModal .story-previa canvas{display:block;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);background:#0b1220;max-width:100%}
+#storyModal .story-foto-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#storyModal .story-foto-acoes button{min-height:44px;border-radius:12px;border:1px dashed #22c55e;background:var(--soft,#172338);color:var(--text,#f8fafc);font:inherit;font-weight:bold;cursor:pointer}
+#storyModal .story-modelos{display:flex;gap:6px;overflow-x:auto;padding:10px 2px 6px;scrollbar-width:thin}
+#storyModal .story-chip{flex:0 0 auto;min-height:38px;padding:6px 12px;border-radius:999px;border:1px solid var(--border,rgba(148,163,184,.25));background:var(--soft,#172338);color:var(--text,#f8fafc);font:inherit;font-size:12px;font-weight:bold;white-space:nowrap;cursor:pointer}
+#storyModal .story-chip.active{background:#22c55e;border-color:#22c55e;color:#052e16}
+#storyModal [hidden]{display:none!important}
+`;
+  function injetarCSS(){
+    if(document.getElementById('storyEstilo')) return;
+    const st = document.createElement('style');
+    st.id = 'storyEstilo'; st.textContent = CSS;
+    document.head.appendChild(st);
+  }
+
+  function passo(nome){
+    ['Escolha', 'Foto', 'Editor'].forEach(n => { const el = $s('storyPasso' + n); if(el) el.hidden = n !== nome; });
+    const caixa = document.querySelector('#storyModal .story-modal');
+    if(caixa) caixa.scrollTop = 0;
+  }
+
   function abrir(){
     const lista = refeicoesComItens();
     if(!lista.length){ toast('Registre alimentos neste dia para criar o story. 📸'); return; }
+    injetarCSS();
     quizOrdem = null;
     mostrarEscolha(lista);
     $s('storyModal').classList.add('show');
@@ -705,25 +743,28 @@
   }
 
   function mostrarEscolha(lista){
-    $s('storyPassoEscolha').hidden = false;
-    $s('storyPassoEditor').hidden = true;
+    passo('Escolha');
     const box = $s('storyRefeicoes');
     box.innerHTML = '';
     (lista || refeicoesComItens()).forEach(r => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'story-refeicao';
+      b.dataset.tipo = r.tipo;
       b.innerHTML = '<strong></strong><span></span>';
       b.querySelector('strong').textContent = refeicoes[r.tipo].nome;
       b.querySelector('span').textContent = r.lista.length + (r.lista.length === 1 ? ' alimento' : ' alimentos') + ' · ' + int(r.t.kcal) + ' kcal';
-      b.onclick = () => { refeicaoSel = r.tipo; quizOrdem = null; mostrarEditor(); };
+      b.addEventListener('click', ev => {
+        ev.preventDefault(); ev.stopPropagation();
+        refeicaoSel = r.tipo; quizOrdem = null;
+        if(foto) mostrarEditor(); else passo('Foto');
+      });
       box.appendChild(b);
     });
   }
 
   function mostrarEditor(){
-    $s('storyPassoEscolha').hidden = true;
-    $s('storyPassoEditor').hidden = false;
+    passo('Editor');
     montarModelos();
     atualizarPrevia();
   }
@@ -747,25 +788,66 @@
       box.appendChild(b);
     });
     const ativo = box.querySelector('.story-chip.active');
-    if(ativo && ativo.scrollIntoView) ativo.scrollIntoView({ block: 'nearest', inline: 'center' });
+    if(ativo && ativo.scrollIntoView) try{ ativo.scrollIntoView({ block: 'nearest', inline: 'center' }); }catch(e){}
+  }
+
+  /* Tamanho da prévia na tela: calculado aqui, não depende do CSS.
+     A imagem gerada continua com 1080 × 1920. */
+  function tamanhoPrevia(larguraDisponivel, alturaJanela){
+    const alt = Math.max(240, Math.min(alturaJanela * 0.52, 460));
+    let w = Math.round(alt * 9 / 16);
+    if(larguraDisponivel > 0) w = Math.min(w, Math.floor(larguraDisponivel));
+    return { w, h: Math.round(w * 16 / 9) };
+  }
+
+  function ajustarPrevia(){
+    const c = $s('storyCanvas');
+    const caixa = c.parentElement;
+    const lw = (caixa && caixa.clientWidth) || Math.min(window.innerWidth - 58, 446);
+    const t = tamanhoPrevia(lw, window.innerHeight || 640);
+    c.style.width = t.w + 'px';
+    c.style.height = t.h + 'px';
   }
 
   function atualizarPrevia(){
     const D = montarDados();
     if(!D){ mostrarEscolha(); return; }
     desenhar($s('storyCanvas'), D, modeloSel);
-    $s('storyFotoBtn').textContent = foto ? '📷 Trocar foto' : '📷 Escolher foto do prato';
+    ajustarPrevia();
+  }
+
+  const MAX_LADO = 2160; /* fotos de câmera grandes são reduzidas: menos memória, desfoque mais rápido */
+
+  function prepararFoto(img){
+    const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    if(!iw || !ih) return null;
+    const esc = Math.min(1, MAX_LADO / Math.max(iw, ih));
+    if(esc >= 1) return img;
+    try{
+      const c = document.createElement('canvas');
+      c.width = Math.round(iw * esc); c.height = Math.round(ih * esc);
+      const ctx = c.getContext('2d');
+      if(!ctx) return img;
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      return c;
+    }catch(e){ return img; }
   }
 
   function escolherFoto(ev){
     const arq = ev.target.files && ev.target.files[0];
     ev.target.value = '';
     if(!arq) return;
-    if(!/^image\//.test(arq.type)){ toast('Escolha uma imagem.'); return; }
+    if(arq.type && !/^image\//.test(arq.type)){ toast('Escolha uma imagem.'); return; }
     const url = URL.createObjectURL(arq);
     const img = new Image();
-    img.onload = () => { foto = img; atualizarPrevia(); };
-    img.onerror = () => { URL.revokeObjectURL(url); toast('Não foi possível abrir essa foto.'); };
+    img.onload = () => {
+      const pronta = prepararFoto(img);
+      URL.revokeObjectURL(url);
+      if(!pronta){ toast('Não foi possível abrir essa foto.'); return; }
+      foto = pronta;
+      mostrarEditor();
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); toast('Não foi possível abrir essa foto. Tente outra.'); };
     img.src = url;
   }
 
@@ -819,16 +901,25 @@
 
   function iniciar(){
     if(!$s('storyModal') || !$s('storyAbrirBtn')) return;
+    injetarCSS();
     $s('storyAbrirBtn').onclick = abrir;
     $s('storyFecharBtn').onclick = fechar;
     $s('storyModal').addEventListener('click', e => { if(e.target === $s('storyModal')) fechar(); });
     $s('storyTrocarBtn').onclick = () => mostrarEscolha();
-    $s('storyFotoBtn').onclick = () => $s('storyFotoInput').click();
-    $s('storyFotoInput').addEventListener('change', escolherFoto);
+    const camera = () => $s('storyCameraInput').click();
+    const galeria = () => $s('storyGaleriaInput').click();
+    $s('storyCameraBtn').onclick = camera;
+    $s('storyGaleriaBtn').onclick = galeria;
+    $s('storyCameraBtn2').onclick = camera;
+    $s('storyGaleriaBtn2').onclick = galeria;
+    $s('storySemFotoBtn').onclick = () => { foto = null; mostrarEditor(); };
+    $s('storyCameraInput').addEventListener('change', escolherFoto);
+    $s('storyGaleriaInput').addEventListener('change', escolherFoto);
     $s('storyBaixarBtn').onclick = baixar;
     $s('storyCompartilharBtn').onclick = compartilhar;
+    window.addEventListener('resize', () => { if(!$s('storyPassoEditor').hidden) ajustarPrevia(); });
   }
 
-  window.profitStory = { abrir, desenhar, MODELOS, _m: { montarDados, foto: img => { foto = img; } } };
+  window.profitStory = { abrir, desenhar, MODELOS, _m: { montarDados, tamanhoPrevia, prepararFoto, foto: img => { foto = img; } } };
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();

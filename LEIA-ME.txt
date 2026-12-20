@@ -61,3 +61,13 @@ NOVIDADES v22
 - Modelo "Conheça o PROFIT": ao compartilhar, o link do app é copiado para colar
   no adesivo de link do Instagram.
 - Arquivo novo: js/story.js (precisa subir junto). A foto não é salva nem enviada.
+
+NOVIDADES v23 (correções do Story da refeição)
+- Depois de escolher a refeição, aparecem os botões Câmera e Galeria
+  (ou "Continuar sem foto"). O modelo fica por cima da foto.
+- Prévia do story no tamanho certo da tela (antes podia ficar gigante/com zoom).
+- Lista de refeições com botões grandes, fáceis de tocar.
+- Fotos grandes da câmera são reduzidas antes de montar (mais rápido).
+- Correção da atualização: o celular não mistura mais arquivos velhos com a
+  página nova. Ao sair versão nova, o app recarrega sozinho uma vez.
+- Arquivo novo: js/atualizacao.js (precisa subir junto).

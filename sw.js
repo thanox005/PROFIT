@@ -1,6 +1,6 @@
 /* PROFIT — Service Worker (offline).
    Ao publicar uma nova versão do app, aumente CACHE_VERSION (ex.: profit-v4). */
-const CACHE_VERSION = "profit-v22";
+const CACHE_VERSION = "profit-v23";
 const ARQUIVOS = [
   "./",
   "./index.html",
@@ -15,6 +15,7 @@ const ARQUIVOS = [
   "./js/estimativa.js",
   "./js/recomendacao.js",
   "./js/rewards.js",
+  "./js/atualizacao.js",
   "./js/story.js",
   "./js/reminders.js",
   "./js/nutrition-ui.js",
@@ -67,17 +68,19 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  /* Demais arquivos: cache primeiro, atualiza em segundo plano. */
+  /* Demais arquivos: usa o cache só se for a MESMA versão (mesmo ?v=).
+     Versão diferente vai buscar na rede; sem internet, usa o que tiver guardado.
+     (Antes o cache ignorava o ?v= e misturava arquivos velhos com a página nova.) */
   event.respondWith(
-    caches.match(req, {ignoreSearch: true}).then(emCache => {
-      const rede = fetch(req).then(resp => {
+    caches.match(req).then(exato => {
+      if(exato) return exato;
+      return fetch(req).then(resp => {
         if(resp && resp.status === 200){
           const copia = resp.clone();
           caches.open(CACHE_VERSION).then(c => c.put(req, copia));
         }
         return resp;
-      }).catch(() => emCache);
-      return emCache || rede;
+      }).catch(() => caches.match(req, {ignoreSearch: true}));
     })
   );
 });
