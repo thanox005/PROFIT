@@ -2907,8 +2907,60 @@ function renderAgua(msgHtml){
     }
 }
 
+/* Limite anti-sabotagem: no máximo 2 toques no +250 em 60 minutos (por aparelho). */
+const AGUA_LIMITE_TOQUES = 2;
+const AGUA_JANELA_MS = 60*60*1000;
+const AGUA_TOQUES_KEY = "pf_agua_toques"; // fora do prefixo nutri_/profit_: não sincroniza
+let aguaLiberaTimer = null;
+function aguaToquesRecentes(){
+    const agora = Date.now();
+    let lista = [];
+    try{ lista = JSON.parse(localStorage.getItem(AGUA_TOQUES_KEY) || "[]"); }catch(e){}
+    if(!Array.isArray(lista)) lista = [];
+    return lista.map(Number).filter(t => Number.isFinite(t) && Math.abs(agora - t) < AGUA_JANELA_MS).sort((a,b) => a-b);
+}
+function salvarAguaToques(lista){
+    try{ localStorage.setItem(AGUA_TOQUES_KEY, JSON.stringify(lista)); }catch(e){}
+}
+function aguaMinutosParaLiberar(){
+    const lista = aguaToquesRecentes();
+    if(lista.length < AGUA_LIMITE_TOQUES) return 0;
+    const ms = lista[lista.length - AGUA_LIMITE_TOQUES] + AGUA_JANELA_MS - Date.now();
+    return Math.max(1, Math.ceil(ms/60000));
+}
+function atualizarBotaoAgua(){
+    const btn = $("addWaterBtn");
+    const min = aguaMinutosParaLiberar();
+    if(btn){
+        btn.style.opacity = min ? ".5" : "";
+        btn.setAttribute("aria-disabled", min ? "true" : "false");
+    }
+    clearTimeout(aguaLiberaTimer);
+    if(min) aguaLiberaTimer = setTimeout(() => { atualizarBotaoAgua(); renderAgua(); }, 30000);
+    return min;
+}
+
 let aguaDesfazerTimer = null;
 function adicionarAgua(delta){
+    if(delta > 0){
+        const min = atualizarBotaoAgua();
+        if(min){
+            const txt = "Limite de 2 copos por hora. Libera em " + min + " min.";
+            clearTimeout(aguaDesfazerTimer);
+            renderAgua("⏳ " + txt);
+            aguaDesfazerTimer = setTimeout(() => renderAgua(), 4000);
+            toast("💧 " + txt);
+            return;
+        }
+        const lista = aguaToquesRecentes();
+        lista.push(Date.now());
+        salvarAguaToques(lista);
+    } else if(delta < 0){
+        const lista = aguaToquesRecentes();
+        lista.pop(); // desfazer devolve o toque
+        salvarAguaToques(lista);
+    }
+    atualizarBotaoAgua();
     const antes = aguaDoDia();
     agua[dataAtual] = Math.max(0,antes+delta);
     salvarAgua();
@@ -2930,6 +2982,8 @@ function adicionarAgua(delta){
 }
 
 if($("addWaterBtn")) $("addWaterBtn").onclick = () => adicionarAgua(250);
+atualizarBotaoAgua();
+document.addEventListener("visibilitychange", () => { if(!document.hidden){ atualizarBotaoAgua(); renderAgua(); } });
 if($("saveWaterGoalBtn")) $("saveWaterGoalBtn").onclick = () => {
     const valor = Number(String($("waterGoalInput").value || "").replace(",","."));
     if(!Number.isFinite(valor) || valor < 0.5){
