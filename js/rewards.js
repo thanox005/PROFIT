@@ -1,18 +1,29 @@
-/* rewards.js — PROFIT 3.0 */
+/* rewards.js — PROFIT 4.0 (v21) */
 
 (function(){
   'use strict';
   const $=id=>document.getElementById(id);
   const STORAGE_KEY='profit_rewards_v34';
   const GOAL_KEY='profit_goal_mode_v33';
-  const thresholds=[1,3,7,14,30];
+  const thresholds=[1,3,7,14,30,60,100,150,200,365,500,730];
   const milestones=[
     {days:1,title:'Primeiro passo',icon:'🌱',short:'1 dia'},
     {days:3,title:'Pegando ritmo',icon:'🔥',short:'3 dias'},
     {days:7,title:'Uma semana',icon:'🏆',short:'7 dias'},
     {days:14,title:'Constância',icon:'👑',short:'14 dias'},
-    {days:30,title:'Marco PROFIT',icon:'💎',short:'30 dias'}
+    {days:30,title:'Marco PROFIT',icon:'💎',short:'30 dias'},
+    {days:60,title:'Hábito firme',icon:'🌟',short:'60 dias'},
+    {days:100,title:'Centenário',icon:'💯',short:'100 dias'},
+    {days:150,title:'Mestre da rotina',icon:'🧭',short:'150 dias'},
+    {days:200,title:'Inabalável',icon:'🛡️',short:'200 dias'},
+    {days:365,title:'Um ano de PROFIT',icon:'🎖️',short:'1 ano'},
+    {days:500,title:'Lenda',icon:'🦁',short:'500 dias'},
+    {days:730,title:'Dois anos de jornada',icon:'🌌',short:'2 anos'}
   ];
+  // Faixa de consumo que conta como dia válido, por objetivo (fração da meta).
+  const RULES={perder:[0.80,1.05],manter:[0.90,1.10],ganhar:[0.95,1.20]};
+  // Fundos do Story: 3 livres; cada marco a partir de 7 dias libera mais um.
+  const BASE_BG=3;
   const palettes={
     perder:[['#061b16','#0b6b4b','#d9b66d'],['#091522','#087e8b','#63e6be'],['#10101d','#5b2c83','#f6c6ea'],['#15211b','#7a5a24','#f6dc91']],
     ganhar:[['#080d2b','#244ed8','#7ce7ff'],['#1a092e','#7c2bd1','#ff79c8'],['#071c35','#006d9c','#a5f3fc']],
@@ -32,7 +43,7 @@
       'Meu planejamento e eu estamos finalmente conversando. 😂','Hoje teve organização. Quem é essa pessoa e o que fez com meu eu antigo? 😅','O plot twist foi eu realmente registrar as refeições. 📱','Uma conquista de cada vez, porque virar outra pessoa até sexta é complicado. 😂','O importante é seguir. O glamour a gente coloca no Story. ✨','A consistência veio. Agora só falta ela pagar um boleto. 😭😂','POV: você cuidando de si sem fazer disso uma novela mexicana. 🎬','Hoje eu e minhas metas estamos em bons termos. 🤝','Não foi sorte, foi rotina. E um pouquinho de teimosia. 😎','Status: cuidando de mim e tentando não complicar o simples. 💚','A meta foi acompanhada. A autoestima abriu o aplicativo também. 😂','Não sou influencer fitness, mas olha esse desenvolvimento de personagem. 🔥'
     ]
   };
-  const backgroundNames=['Esmeralda','Aurora azul','Neon violeta','Dourado premium','Oceano elétrico','Coral vibrante','Sálvia minimalista','Cosmos','Pôr do sol','Noite de gala'];
+  const backgroundNames=['Esmeralda','Aurora azul','Neon violeta','Dourado premium','Oceano elétrico','Coral vibrante','Sálvia minimalista','Cosmos','Pôr do sol','Noite de gala','Rubi','Gelo polar','Ouro lendário'];
   let state={validDays:[],unlocked:[],claimed:[],seenMessages:[],lastBg:-1,lastMilestone:1};
   let selectedMilestone=1, currentMessage='', currentBg=0;
   try{const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');state=Object.assign(state,saved||{});}catch(e){}
@@ -47,39 +58,51 @@
     const meals=new Set(items.map(i=>i.refeicao).filter(Boolean));if(meals.size<2)return false;
     const kcal=items.reduce((sum,i)=>sum+Math.max(0,Number(i.kcal)||0),0);
     if(kcal<=0)return false;
-    return kcal>=target*.9-0.001&&kcal<=target*1.1+0.001;
+    const r=RULES[getGoal().mode]||RULES.manter;
+    return kcal>=target*r[0]-0.001&&kcal<=target*r[1]+0.001;
   }
   function validCount(){return Array.isArray(state.validDays)?state.validDays.length:0;}
   function unlockedDays(){return Array.isArray(state.unlocked)?state.unlocked:[];}
   function refresh(){
-    const allDates=typeof historico!=='undefined'?Object.keys(historico).sort():[];
-    // Preserve existing accumulated progress; update today's entry only. Older saved days are not re-scored if already recorded.
-    const today=dateToday();const idx=state.validDays.indexOf(today);const validToday=evaluate(today);
-    if(validToday&&idx<0)state.validDays.push(today);
-    if(!validToday&&idx>=0)state.validDays.splice(idx,1);
-    state.validDays=[...new Set(state.validDays)].sort();
-    const count=validCount();
-    // First-time setup: existing history is evaluated once so users don't lose prior effort.
-    if(!state.initialized){
-      const existing=allDates.filter(d=>evaluate(d));
-      state.validDays=[...new Set([...state.validDays,...existing])].sort();
-      const historicalCount=validCount();
-      state.unlocked=thresholds.filter(n=>historicalCount>=n);
-      state.initialized=true;
-    }else{
-      const n=validCount();thresholds.forEach(t=>{if(n>=t&&!state.unlocked.includes(t))state.unlocked.push(t);});
-    }
+    const today=dateToday();
+    const allDates=typeof historico!=='undefined'?Object.keys(historico).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&d<=today).sort():[];
+    // Todo o histórico é recontado (inclui dias lançados depois). Dias antigos já contados
+    // continuam contando, para ninguém perder progresso; hoje é avaliado ao vivo.
+    const kept=state.validDays.filter(d=>d<today);
+    const recount=allDates.filter(d=>evaluate(d));
+    state.validDays=[...new Set([...kept,...recount])].sort();
+    const n=validCount();const fresh=[];
+    thresholds.forEach(t=>{if(n>=t&&!state.unlocked.includes(t)){state.unlocked.push(t);fresh.push(t);}});
+    state.initialized=true;
     state.unlocked.sort((a,b)=>a-b);persist();renderRewards();
+    if(fresh.length)celebrate(fresh);
+  }
+  function bgUnlockedCount(){return Math.min(bgCount(),BASE_BG+state.unlocked.filter(t=>t>=7).length);}
+  function bgCount(){return 13;}
+  function nextBgMilestone(){const lockedFrom=thresholds.filter(t=>t>=7);return lockedFrom.find(t=>!state.unlocked.includes(t));}
+  function celebrate(fresh){
+    const top=fresh[fresh.length-1];const m=milestones.find(x=>x.days===top)||milestones[0];
+    let box=$('rewardCelebrate');
+    if(!box){box=document.createElement('div');box.id='rewardCelebrate';box.className='reward-celebrate';box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');document.body.appendChild(box);}
+    const extra=fresh.length>1?'<div class="small-note">+'+(fresh.length-1)+' '+(fresh.length-1===1?'outra conquista liberada':'outras conquistas liberadas')+' com o seu histórico.</div>':'';
+    const bg=fresh.some(t=>t>=7)?'<div class="small-note">🎨 Novo fundo liberado para o seu Story.</div>':'';
+    let conf='';const cores=['#22c55e','#eac46d','#ec4899','#38bdf8','#a78bfa','#f97316'];
+    for(let i=0;i<40;i++)conf+='<i style="left:'+((i*37)%100)+'%;background:'+cores[i%cores.length]+';animation-delay:'+((i%10)*0.12).toFixed(2)+'s;animation-duration:'+(2.2+(i%5)*0.35).toFixed(2)+'s"></i>';
+    box.innerHTML='<div class="reward-confetti" aria-hidden="true">'+conf+'</div><div class="reward-celebrate-card"><div class="reward-celebrate-icon">'+m.icon+'</div><div class="reward-celebrate-kicker">NOVA CONQUISTA</div><h2>'+m.title+'</h2><div class="small-note">'+top+' dia'+(top===1?'':'s')+' válidos acumulados</div>'+extra+bg+'<button class="btn btn-green" type="button" id="rewardCelebrateOpen" style="width:100%;margin-top:12px">🎁 Ver minha recompensa</button><button class="btn btn-light" type="button" id="rewardCelebrateLater" style="width:100%;margin-top:8px">Depois</button></div>';
+    box.classList.add('open');
+    const close=()=>box.classList.remove('open');
+    $('rewardCelebrateLater').onclick=close;
+    $('rewardCelebrateOpen').onclick=()=>{close();selectedMilestone=top;openRewards(top);};
   }
   function renderRewards(){
     const count=validCount(),next=thresholds.find(n=>n>count);
     const label=$('rewardProgressLabel'),nextLabel=$('rewardNextLabel'),fill=$('rewardProgressFill'),steps=$('rewardMilestones'),status=$('rewardStatus'),open=$('rewardOpenBtn');
     if(label)label.textContent=count+' '+(count===1?'dia válido acumulado':'dias válidos acumulados');
     if(nextLabel)nextLabel.textContent=next?'Próxima: '+next+' dias':'Todas as metas alcançadas!';
-    const previous=thresholds.filter(n=>n<=count).pop()||0;const goal=next||30;const pct=next?Math.max(0,Math.min(100,(count-previous)/(goal-previous||1)*100)):100;
+    const previous=thresholds.filter(n=>n<=count).pop()||0;const goal=next||thresholds[thresholds.length-1];const pct=next?Math.max(0,Math.min(100,(count-previous)/(goal-previous||1)*100)):100;
     if(fill)fill.style.width=pct+'%';
     if(steps)steps.innerHTML=milestones.map(m=>{const unlocked=state.unlocked.includes(m.days),claimed=state.claimed.includes(m.days);return '<div class="reward-step '+(unlocked?'unlocked ':'')+(claimed?'claimed':'')+'"><span class="step-icon">'+(claimed?'✅':m.icon)+'</span><strong>'+m.short+'</strong><small>'+(claimed?'Resgatada':unlocked?'Desbloqueada':m.title)+'</small></div>';}).join('');
-    if(status){status.className='rewards-status'+(state.unlocked.some(n=>!state.claimed.includes(n))?' good':'');const ready=state.unlocked.filter(n=>!state.claimed.includes(n));status.textContent=ready.length?'🎉 Você tem '+ready.length+' '+(ready.length===1?'recompensa disponível':'recompensas disponíveis')+'! Gere seu Story e compartilhe quando quiser.':next?'Seu próximo marco é '+next+' dias válidos acumulados. Cada dia precisa de registros suficientes e consumo dentro de ±10%.':'Você já desbloqueou todos os marcos atuais. Continue registrando seu progresso!';}
+    if(status){status.className='rewards-status'+(state.unlocked.some(n=>!state.claimed.includes(n))?' good':'');const ready=state.unlocked.filter(n=>!state.claimed.includes(n));status.textContent=ready.length?'🎉 Você tem '+ready.length+' '+(ready.length===1?'recompensa disponível':'recompensas disponíveis')+'! Gere seu Story e compartilhe quando quiser.':next?'Seu próximo marco é '+next+' dias válidos acumulados. Faltam '+(next-count)+'.':'Você já desbloqueou todos os marcos atuais. Continue registrando seu progresso!';}
     if(open){const ready=state.unlocked.some(n=>!state.claimed.includes(n));open.disabled=!state.unlocked.length;open.textContent=ready?'🎁 Abrir minhas recompensas':'🖼️ Ver minhas conquistas';}
   }
   function chooseMessage(mode){
@@ -94,8 +117,9 @@
     const W=1080,H=1920;const pal=palette()[currentBg%palette().length];
     const allPalettes=[...palettes.perder,...palettes.ganhar,...palettes.manter];const colors=allPalettes[currentBg%allPalettes.length]||pal;
     const bgSet=[
-      ['#041b16','#0b7655','#e4c77b'],['#06152e','#087ca7','#85efff'],['#180b2e','#6c2db7','#ff75c8'],['#191715','#9b6b28','#f7df9a'],['#031d36','#047fa2','#73e4ff'],['#32112a','#e34d74','#ffcf91'],['#18261f','#789b78','#f0e7c5'],['#090c22','#343a9a','#b9a2ff'],['#35172b','#d75e48','#ffd18c'],['#080b13','#343c4c','#e8c878']
-    ];const c=bgSet[currentBg%bgSet.length];
+      ['#041b16','#0b7655','#e4c77b'],['#06152e','#087ca7','#85efff'],['#180b2e','#6c2db7','#ff75c8'],['#191715','#9b6b28','#f7df9a'],['#031d36','#047fa2','#73e4ff'],['#32112a','#e34d74','#ffcf91'],['#18261f','#789b78','#f0e7c5'],['#090c22','#343a9a','#b9a2ff'],['#35172b','#d75e48','#ffd18c'],['#080b13','#343c4c','#e8c878'],
+      ['#2a0610','#a3123a','#ffb3c1'],['#04182a','#3aa0c8','#e6faff'],['#1a1203','#8a6a12','#ffe9a8']
+    ];currentBg=currentBg%bgUnlockedCount();const c=bgSet[currentBg%bgSet.length];
     const grad=ctx.createLinearGradient(0,0,W,H);grad.addColorStop(0,c[0]);grad.addColorStop(.52,c[1]);grad.addColorStop(1,c[2]);ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
     // 10 distinct built-in artwork compositions, generated locally without network assets.
     ctx.save();ctx.globalAlpha=.26;
@@ -134,14 +158,19 @@
   function renderRewardChoices(){
     const row=$('rewardSelectRow');if(!row)return;const unlocked=state.unlocked.length?state.unlocked:thresholds.filter(n=>n<=validCount());
     row.innerHTML=unlocked.map(n=>{const m=milestones.find(x=>x.days===n);return '<button type="button" class="reward-select '+(n===selectedMilestone?'active':'')+'" data-reward-milestone="'+n+'">'+m.icon+' '+n+' dia'+(n===1?'':'s')+(state.claimed.includes(n)?' ✓':'')+'</button>';}).join('');
-    row.querySelectorAll('[data-reward-milestone]').forEach(b=>b.addEventListener('click',()=>{selectedMilestone=Number(b.dataset.rewardMilestone);currentMessage=chooseMessage(getGoal().mode);currentBg=(currentBg+1)%10;renderRewardChoices();drawStory();}));
+    row.querySelectorAll('[data-reward-milestone]').forEach(b=>b.addEventListener('click',()=>{selectedMilestone=Number(b.dataset.rewardMilestone);currentMessage=chooseMessage(getGoal().mode);currentBg=(currentBg+1)%bgUnlockedCount();renderRewardChoices();drawStory();updateCaption();}));
   }
-  function openRewards(){
+  function updateCaption(){
+    const cap=$('rewardStoryCaption');if(!cap)return;const nb=nextBgMilestone();const u=bgUnlockedCount();
+    cap.textContent='Fundo: '+(backgroundNames[currentBg]||'')+' · '+u+' de '+bgCount()+' fundos liberados'+(nb&&u<bgCount()?' · próximo no marco de '+nb+' dias':'')+'.';
+    const m=milestones.find(x=>x.days===selectedMilestone);if(m&&$('rewardModalSub'))$('rewardModalSub').textContent=m.title+' · '+selectedMilestone+' dia'+(selectedMilestone===1?'':'s')+' válidos acumulados';
+  }
+  function openRewards(pick){
     if(!state.unlocked.length){toast('Continue registrando seus dias para desbloquear uma conquista.');return;}
-    const ready=state.unlocked.filter(n=>!state.claimed.includes(n));selectedMilestone=ready[0]||state.unlocked[state.unlocked.length-1];
-    currentMessage=chooseMessage(getGoal().mode);currentBg=(currentBg+1)%10;
-    renderRewardChoices();drawStory();$('profitRewardModal').classList.add('open');document.body.style.overflow='hidden';
-    const m=milestones.find(x=>x.days===selectedMilestone);$('rewardModalSub').textContent=m.title+' · '+selectedMilestone+' dia'+(selectedMilestone===1?'':'s')+' válidos acumulados';
+    const ready=state.unlocked.filter(n=>!state.claimed.includes(n));
+    selectedMilestone=(typeof pick==='number'&&state.unlocked.includes(pick))?pick:(ready[0]||state.unlocked[state.unlocked.length-1]);
+    currentMessage=chooseMessage(getGoal().mode);currentBg=(currentBg+1)%bgUnlockedCount();
+    renderRewardChoices();drawStory();updateCaption();$('profitRewardModal').classList.add('open');document.body.style.overflow='hidden';
   }
   function closeRewards(){$('profitRewardModal').classList.remove('open');document.body.style.overflow='';}
   function markClaimed(){if(!state.claimed.includes(selectedMilestone))state.claimed.push(selectedMilestone);persist();renderRewards();renderRewardChoices();}
@@ -149,14 +178,14 @@
   async function saveStory(){const blob=await storyBlob();if(!blob){toast('Não foi possível gerar a imagem neste navegador.');return;}const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='PROFIT-conquista-'+selectedMilestone+'-dias.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);markClaimed();toast('Story salvo! Agora é só publicar. 🎉');}
   async function shareStory(){const blob=await storyBlob();if(!blob){toast('Não foi possível gerar a imagem neste navegador.');return;}try{if(typeof File==='function'){const file=new File([blob],'PROFIT-conquista-'+selectedMilestone+'-dias.png',{type:'image/png'});if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){try{await navigator.share({files:[file],title:'Minha conquista PROFIT',text:'Mais um passo na minha jornada! 💚'});markClaimed();toast('Conquista pronta para compartilhar!');return;}catch(e){if(e&&e.name==='AbortError')return;}}}}catch(e){}
     await saveStory();toast('O compartilhamento direto não está disponível aqui; a imagem foi salva para você publicar.');}
-  $('rewardOpenBtn')?.addEventListener('click',openRewards);
+  $('rewardOpenBtn')?.addEventListener('click',()=>openRewards());
   $('rewardCloseBtn')?.addEventListener('click',closeRewards);
   $('profitRewardModal')?.addEventListener('click',e=>{if(e.target===$('profitRewardModal'))closeRewards();});
   $('rewardNewMessageBtn')?.addEventListener('click',()=>{currentMessage=chooseMessage(getGoal().mode);drawStory();});
-  $('rewardNewBackgroundBtn')?.addEventListener('click',()=>{currentBg=(currentBg+1)%10;drawStory();});
+  $('rewardNewBackgroundBtn')?.addEventListener('click',()=>{currentBg=(currentBg+1)%bgUnlockedCount();drawStory();updateCaption();});
   $('rewardSaveBtn')?.addEventListener('click',saveStory);
   $('rewardShareBtn')?.addEventListener('click',shareStory);
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('profitRewardModal')?.classList.contains('open'))closeRewards();});
+  document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('rewardCelebrate')?.classList.contains('open'))$('rewardCelebrate').classList.remove('open');else if($('profitRewardModal')?.classList.contains('open'))closeRewards();});
   // Expose refresh only to the app's existing update flow; no global namespace replacement.
   window.profitRefreshRewards=refresh;
   const originalUpdate=window.atualizarTudo;

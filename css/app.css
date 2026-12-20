@@ -1275,7 +1275,7 @@ body:not(.light) .goal-status.status-over{background:#451a1a;color:#fecaca}
 .rewards-progress-line strong{color:var(--text);text-align:right}
 .rewards-track{height:9px;background:var(--soft);border-radius:99px;overflow:hidden}
 .rewards-track-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#22c55e,#eac46d,#ec4899);transition:width .45s ease}
-.rewards-milestones{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:14px}
+.rewards-milestones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:14px}
 .reward-step{min-width:0;text-align:center;padding:9px 2px 7px;border:1px solid var(--border);border-radius:12px;background:var(--soft);opacity:.72}
 .reward-step .step-icon{display:block;font-size:19px;margin-bottom:4px}
 .reward-step strong{display:block;font-size:12px;color:var(--text)}
@@ -1382,3 +1382,36 @@ main.content > section.water-quick.screen-active{display:flex;}
 /* ===== v20 — Fibras no "Seu dia" ===== */
 .summary-item.summary-fibra{grid-column:1/-1;}
 .summary-item.summary-fibra .mbar span{background:#a3a35a;}
+
+/* PROFIT v21 — recompensas dentro do cartão Conquistas + aviso de nova conquista */
+.rewards-block{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.rewards-block .rewards-progress-line{margin-top:2px}
+.reward-celebrate{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;padding:18px;background:#020617cc;backdrop-filter:blur(6px);overflow:hidden}
+.reward-celebrate.open{display:flex}
+.reward-celebrate-card{position:relative;z-index:1;width:min(100%,360px);text-align:center;background:var(--app);color:var(--text);border:1px solid #d4af3766;border-radius:22px;padding:22px 18px 16px;box-shadow:0 24px 80px #0009;animation:rewardPop .45s cubic-bezier(.2,1.4,.4,1)}
+.reward-celebrate-icon{font-size:64px;line-height:1;margin-bottom:8px;animation:rewardBounce 1.4s ease-in-out infinite}
+.reward-celebrate-kicker{font-size:11px;letter-spacing:3px;font-weight:800;color:#d4af37;margin-bottom:4px}
+.reward-celebrate-card h2{font-size:22px;margin-bottom:4px}
+.reward-celebrate-card .small-note{margin-top:4px}
+.reward-confetti{position:absolute;inset:0;pointer-events:none}
+.reward-confetti i{position:absolute;top:-14px;width:8px;height:14px;border-radius:2px;opacity:.9;animation-name:rewardFall;animation-timing-function:linear;animation-iteration-count:infinite}
+@keyframes rewardFall{to{transform:translateY(110vh) rotate(720deg)}}
+@keyframes rewardPop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes rewardBounce{50%{transform:translateY(-6px) scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.reward-confetti{display:none}.reward-celebrate-icon,.reward-celebrate-card{animation:none}}
+
+/* ===== v22 — Story da refeição ===== */
+.story-titulo{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.story-abrir{background:#14532d;color:#bbf7d0;border:1px solid #22c55e;min-height:40px;padding:8px 12px;font-size:12px}
+.story-modal{max-height:94vh;overflow:auto}
+.story-refeicoes{display:grid;gap:8px}
+.story-refeicao{display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;min-height:56px;padding:10px 14px;border-radius:14px;border:1px solid var(--border);background:var(--soft);color:var(--text);text-align:left}
+.story-refeicao strong{font-size:14px}
+.story-refeicao span{font-size:12px;color:var(--muted)}
+.story-previa{display:flex;justify-content:center;margin:4px 0 10px}
+.story-previa canvas{height:min(52vh,460px);width:auto;aspect-ratio:9/16;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);background:#0b1220}
+.story-foto{width:100%;min-height:44px;border:1px dashed #22c55e}
+.story-modelos{display:flex;gap:6px;overflow-x:auto;padding:10px 2px 4px;scrollbar-width:thin}
+.story-chip{flex:0 0 auto;min-height:36px;padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:var(--soft);color:var(--text);font-size:12px;font-weight:bold;white-space:nowrap}
+.story-chip.active{background:#22c55e;border-color:#22c55e;color:#052e16}
+.story-trocar{width:100%;margin-top:8px;background:transparent;color:var(--muted);border:1px solid var(--border);min-height:40px}

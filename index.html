@@ -14,7 +14,7 @@
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <title>PROFIT 3.0</title>
-<link href="css/app.css?v=20" rel="stylesheet"/>
+<link href="css/app.css?v=22" rel="stylesheet"/>
 
 
 <!-- ===== PATCH 1 — CSS DO FILTRO NUTRICIONAL ===== -->
@@ -219,6 +219,14 @@
 <span class="badge" id="achievementCount">0 desbloqueadas</span>
 </div>
 <div class="achievement-grid" id="achievementGrid"></div>
+<div class="rewards-block profit-rewards-card" id="profitRewardsCard">
+  <div class="rewards-progress-line"><span id="rewardProgressLabel">0 dias válidos acumulados</span><strong id="rewardNextLabel">Próxima: 1 dia</strong></div>
+  <div class="rewards-track"><div id="rewardProgressFill" class="rewards-track-fill"></div></div>
+  <div class="rewards-milestones" id="rewardMilestones"></div>
+  <div class="rewards-status" id="rewardStatus" aria-live="polite">Registre suas refeições para começar a construir suas conquistas.</div>
+  <button class="btn btn-green" id="rewardOpenBtn" type="button" style="width:100%;margin-top:10px" disabled>🎁 Minhas recompensas</button>
+  <div class="small-note" style="margin-top:8px">Um dia conta com pelo menos 3 alimentos em 2 refeições e consumo dentro da faixa do seu objetivo: perder 80% a 105% da meta, manter 90% a 110%, ganhar 95% a 120%. Cada marco a partir de 7 dias libera um fundo novo para o Story.</div>
+</div>
 </section>
 <section class="card" data-screen="home" id="analiseDiaCard">
 <div class="card-title">🧠 Análise do dia</div>
@@ -309,18 +317,6 @@
 </div>
 <div id="goalStatus" class="goal-status" aria-live="polite">Escolha seu objetivo para acompanhar sua meta.</div>
 <div class="profit-goal-badge" id="profitGoalBadge"></div>
-</section>
-<section class="card profit-rewards-card" data-screen="inicio" id="profitRewardsCard">
-  <div class="rewards-head">
-    <div><div class="card-title" style="margin-bottom:3px">🏆 Conquistas PROFIT</div><div class="small-note">Sua evolução vira uma lembrança que você pode compartilhar.</div></div>
-    <div class="rewards-icon">✨</div>
-  </div>
-  <div class="rewards-progress-line"><span id="rewardProgressLabel">0 dias válidos acumulados</span><strong id="rewardNextLabel">Próxima: 1 dia</strong></div>
-  <div class="rewards-track"><div id="rewardProgressFill" class="rewards-track-fill"></div></div>
-  <div class="rewards-milestones" id="rewardMilestones"></div>
-  <div class="rewards-status" id="rewardStatus" aria-live="polite">Registre suas refeições para começar a construir suas conquistas.</div>
-  <button class="btn btn-green" id="rewardOpenBtn" type="button" style="width:100%;margin-top:10px" disabled>🎁 Minhas recompensas</button>
-  <div class="small-note" style="margin-top:8px">Um dia conta com pelo menos 3 alimentos registrados em 2 refeições diferentes e consumo dentro de ±10% da meta. Dados incompletos não significam fracasso: apenas não entram na contagem.</div>
 </section>
 <section class="card" data-screen="evolucao" id="semanaCard">
 <div class="period-title">
@@ -524,9 +520,10 @@
 </div>
 </section>
 <section class="card" data-screen="alimentacao" id="diarioCard">
-<div class="card-title">
-        📖 Diário alimentar
-    </div>
+<div class="card-title story-titulo">
+<span>📖 Diário alimentar</span>
+<button class="btn story-abrir" id="storyAbrirBtn" type="button">📸 Story da refeição</button>
+</div>
 <div id="diario"></div>
 </section>
 <section class="card" data-screen="alimentacao" id="acoesDiaCard">
@@ -615,7 +612,7 @@
     </div>
 </section>
 <div class="footer">
-    PROFIT 4.0 (v20) • Consistência antes da perfeição 💚
+    PROFIT 4.0 (v22) • Consistência antes da perfeição 💚
 </div>
 <div aria-label="Atalhos por gesto" class="swipe-shortcut" id="swipeShortcut" role="slider" tabindex="0">
 <div aria-hidden="true" class="swipe-directions">
@@ -649,6 +646,32 @@
 </div>
 </div>
 <div class="toast" id="toast"></div>
+<!-- =========================================================
+     MODAL — STORY DA REFEIÇÃO (v22)
+========================================================= -->
+<div aria-hidden="true" class="modal-backdrop" id="storyModal">
+<div aria-labelledby="storyTitulo" aria-modal="true" class="food-modal story-modal" role="dialog">
+<div class="modal-head">
+<div class="card-title" id="storyTitulo" style="margin:0;">📸 Story da refeição</div>
+<button aria-label="Fechar" class="modal-close" id="storyFecharBtn" type="button">×</button>
+</div>
+<div id="storyPassoEscolha">
+<div class="modal-sub">Qual refeição? Só aparecem as refeições com alimentos neste dia.</div>
+<div class="story-refeicoes" id="storyRefeicoes"></div>
+</div>
+<div hidden id="storyPassoEditor">
+<div class="story-previa"><canvas aria-label="Prévia do story" id="storyCanvas" role="img"></canvas></div>
+<button class="btn btn-light story-foto" id="storyFotoBtn" type="button">📷 Escolher foto do prato</button>
+<input accept="image/*" hidden id="storyFotoInput" type="file"/>
+<div class="story-modelos" id="storyModelos" role="group" aria-label="Modelos de story"></div>
+<div class="modal-actions">
+<button class="btn btn-light" id="storyBaixarBtn" type="button">📥 Baixar</button>
+<button class="btn btn-green" id="storyCompartilharBtn" type="button">📤 Compartilhar</button>
+</div>
+<button class="btn story-trocar" id="storyTrocarBtn" type="button">↩ Trocar refeição</button>
+</div>
+</div>
+</div>
 <!-- =========================================================
      MODAL — PERFIL PROFIT
 ========================================================= -->
@@ -699,10 +722,10 @@
 </div>
 </div>
 </div>
-<script src="js/foods.js?v=20"></script>
-<script src="js/nutrition.js?v=20"></script>
-<script src="js/app.js?v=20"></script>
-<script src="js/navigation.js?v=20"></script>
+<script src="js/foods.js?v=22"></script>
+<script src="js/nutrition.js?v=22"></script>
+<script src="js/app.js?v=22"></script>
+<script src="js/navigation.js?v=22"></script>
 <div class="profit-config-modal" id="profitConfigModal" aria-hidden="true">
   <div class="profit-config-backdrop" data-close-config="1"></div>
   <div class="profit-config-panel" role="dialog" aria-modal="true" aria-label="Configuração do PROFIT">
@@ -743,11 +766,11 @@
   </div>
 </div>
 
-<script src="js/engine.js?v=20"></script>
+<script src="js/engine.js?v=22"></script>
 
-<script src="js/goals.js?v=20"></script>
-<script src="js/estimativa.js?v=20"></script>
-<script src="js/recomendacao.js?v=20"></script>
+<script src="js/goals.js?v=22"></script>
+<script src="js/estimativa.js?v=22"></script>
+<script src="js/recomendacao.js?v=22"></script>
 <div class="reward-modal" id="profitRewardModal" role="dialog" aria-modal="true" aria-labelledby="rewardModalTitle">
   <div class="reward-dialog">
     <div class="reward-dialog-head"><div><h2 id="rewardModalTitle">🎁 Suas conquistas</h2><div class="small-note" id="rewardModalSub">Escolha uma recompensa desbloqueada.</div></div><button class="reward-close" id="rewardCloseBtn" type="button" aria-label="Fechar">×</button></div>
@@ -760,17 +783,18 @@
     <div class="small-note" style="margin-top:10px">Dica: se o compartilhamento direto não estiver disponível no navegador, use “Salvar imagem” e publique pelo Instagram ou WhatsApp.</div>
   </div>
 </div>
-<script src="js/rewards.js?v=20"></script>
+<script src="js/rewards.js?v=22"></script>
+<script src="js/story.js?v=22"></script>
 
-<script src="js/reminders.js?v=20"></script>
+<script src="js/reminders.js?v=22"></script>
 
 <!-- ===== PATCH 5 — CONTROLES DO FILTRO NUTRICIONAL ===== -->
-<script src="js/nutrition-ui.js?v=20"></script>
+<script src="js/nutrition-ui.js?v=22"></script>
 
-<script src="js/config.js?v=20"></script>
-<script src="js/sync.js?v=20"></script>
-<script src="js/instalar.js?v=20"></script>
-<script src="js/altura.js?v=20"></script>
-<script src="js/ajustes.js?v=20"></script>
+<script src="js/config.js?v=22"></script>
+<script src="js/sync.js?v=22"></script>
+<script src="js/instalar.js?v=22"></script>
+<script src="js/altura.js?v=22"></script>
+<script src="js/ajustes.js?v=22"></script>
 </body>
 </html>

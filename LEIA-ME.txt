@@ -43,3 +43,21 @@ NOVIDADES v20
 - Perfil: o nível de atividade é salvo assim que você escolhe. Corrigido o bug em que os botões
   Perder/Manter/Ganhar (tela Alimentação) regravavam uma cópia antiga do perfil e voltavam a atividade.
 - Lembretes, atalhos, meta de água e backup ficam só dentro do botão ⚙️ Configuração.
+
+NOVIDADES v21
+- Conquistas: as recompensas (Story) agora ficam no cartão "🏆 Conquistas" do Início, com barra de dias válidos e botão "Minhas recompensas". Antes o cartão ficava numa tela que não existia e nunca aparecia.
+- Marcos: 1, 3, 7, 14, 30, 60, 100, 150, 200, 365, 500 e 730 dias válidos acumulados.
+- Dia válido por objetivo: perder 80% a 105% da meta, manter 90% a 110%, ganhar 95% a 120% (mínimo 3 alimentos em 2 refeições).
+- Todo o histórico conta, inclusive dias lançados depois. Dias já contados nunca são perdidos.
+- Aviso com confete ao liberar uma conquista.
+- Fundos do Story: 3 livres e mais 1 a cada marco a partir de 7 dias (13 no total).
+
+
+NOVIDADES v22
+- Story da refeição: botão "📸 Story da refeição" no Diário alimentar.
+  Escolha a refeição, a foto do prato (câmera ou galeria) e um dos 15 modelos.
+  A imagem sai no tamanho do story do Instagram (1080 × 1920).
+- Baixar salva o PNG no aparelho; Compartilhar abre WhatsApp, Instagram etc.
+- Modelo "Conheça o PROFIT": ao compartilhar, o link do app é copiado para colar
+  no adesivo de link do Instagram.
+- Arquivo novo: js/story.js (precisa subir junto). A foto não é salva nem enviada.
