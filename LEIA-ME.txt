@@ -71,3 +71,29 @@ NOVIDADES v23 (correções do Story da refeição)
 - Correção da atualização: o celular não mistura mais arquivos velhos com a
   página nova. Ao sair versão nova, o app recarrega sozinho uma vez.
 - Arquivo novo: js/atualizacao.js (precisa subir junto).
+
+NOVIDADES v25 (preparação para a Play Store)
+- Página nova: privacidade.html (Política de Privacidade). Troque [NOME DO RESPONSÁVEL]
+  e [E-MAIL DE CONTATO] antes de publicar.
+- Página nova: excluir-conta.html (a Play exige um link na web para excluir a conta).
+  Entra com Google e apaga a conta e os dados da nuvem. Troque [E-MAIL DE CONTATO].
+- Links "Política de Privacidade" e "Excluir conta" em Configuração > Conta e na tela de entrada.
+- Título da aba e do topo agora é só "PROFIT" (sem o "3.0").
+- manifest.json: id, categorias (saúde, comida, estilo de vida).
+- Lembretes: no Android agora usam o service worker (antes o "new Notification" falhava
+  em silêncio). Tocar na notificação abre o app.
+- Correção no sw.js: abrir outra página do site não troca mais o app guardado offline.
+- Code.gs NÃO muda (a exclusão de conta já existia no servidor).
+
+NOVIDADES v26 (segurança e sincronização)
+- Sincronização entre aparelhos refeita (js/sync.js): junta alimento por alimento.
+  Antes: um celular desatualizado podia apagar o que o outro anotou, alimento apagado
+  voltava e, se os dois anotassem no mesmo dia, um perdia. Agora nada some e nada volta.
+- Backup: só aceita chaves do PROFIT e datas AAAA-MM-DD (arquivo falso não roda código).
+- Datas na tela sempre só com números (js/app.js e js/engine.js).
+- Code.gs v26 (servidor): nome/e-mail como texto puro (sem fórmula na planilha),
+  limite de pedidos e de volume por conta, no máximo 10 sessões por conta, token com
+  formato errado recusado sem consultar o Google, remoção de sessões com trava.
+  Depois de colar: salvar, rodar configurarPlanilha() uma vez e criar NOVA VERSÃO da
+  implantação (Implantar > Gerenciar implantações > editar > Nova versão). A URL não muda.
+- Inclui tudo da v25 (privacidade, excluir conta, lembretes no Android).

@@ -22,7 +22,7 @@
   function saveMedidas(){ try{localStorage.setItem(MKEY,JSON.stringify(medidas));}catch(e){} }
   function dataISO(d=new Date()){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
   function dateObj(iso){const p=String(iso).split("-");return new Date(Number(p[0]),Number(p[1])-1,Number(p[2]));}
-  function dateBR(iso){if(!iso)return "";const p=iso.split("-");return p[2]+"/"+p[1]+"/"+p[0];}
+  function dateBR(iso){if(!iso)return "";const p=String(iso).split("-").map(x=>String(x==null?"":x).replace(/[^0-9]/g,""));return p[2]+"/"+p[1]+"/"+p[0];} /* v26: só dígitos */
 
   function carregarNutritionUI(){
     ["nutSexo","nutIdade","nutAltura","nutPeso","nutAtividade","nutObjetivo"].forEach(id=>{if($(id)&&nutrition[id]!==undefined) $(id).value=nutrition[id];});

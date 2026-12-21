@@ -86,11 +86,13 @@ function hoje(){
 }
 
 
+function soDigitos(v){ return String(v == null ? "" : v).replace(/[^0-9]/g,""); } /* v26: datas nunca levam HTML */
+
 function formatarData(data){
 
     if(!data) return "";
 
-    const partes = data.split("-");
+    const partes = String(data).split("-").map(soDigitos);
 
     return (
         partes[2] +
@@ -2114,6 +2116,31 @@ function exportarDados(){
 
 window.exportarDados = exportarDados;
 
+/* v26: só aceita chaves do PROFIT e, nos registros por dia, só datas AAAA-MM-DD.
+   Um backup montado por outra pessoa não consegue mais esconder código. */
+const CHAVE_BACKUP_OK = /^(nutri_|profit_)[A-Za-z0-9_\-]{1,100}$/;
+const DATA_OK = /^\d{4}-\d{2}-\d{2}$/;
+const CHAVES_POR_DIA = ["nutri_historico","nutri_pesos","nutri_agua","profit_medidas_v31"];
+function limparBackup(dados){
+    const out = {};
+    if(!dados || typeof dados !== "object" || Array.isArray(dados)) return out;
+    Object.keys(dados).forEach(chave => {
+        if(!CHAVE_BACKUP_OK.test(chave)) return;
+        let valor = dados[chave];
+        if(CHAVES_POR_DIA.includes(chave)){
+            let obj = valor;
+            if(typeof obj === "string"){ try{ obj = JSON.parse(obj); }catch(e){ return; } }
+            if(!obj || typeof obj !== "object" || Array.isArray(obj)) return;
+            const limpo = {};
+            Object.keys(obj).forEach(d => { if(DATA_OK.test(d)) limpo[d] = obj[d]; });
+            valor = JSON.stringify(limpo);
+        }
+        if(typeof valor !== "string") valor = JSON.stringify(valor);
+        if(typeof valor === "string" && valor.length <= 3000000) out[chave] = valor;
+    });
+    return out;
+}
+
 function importarDados(arquivo){
 
     if(!arquivo)
@@ -2170,12 +2197,10 @@ function importarDados(arquivo){
                 chave => localStorage.removeItem(chave)
             );
 
-            Object.keys(backup.dados).forEach(chave => {
+            const dadosLimpos = limparBackup(backup.dados);
+            Object.keys(dadosLimpos).forEach(chave => {
 
-                if(!chave.startsWith("nutri_") && !chave.startsWith("profit_"))
-                    return;
-
-                const valor = backup.dados[chave];
+                const valor = dadosLimpos[chave];
 
                 if(typeof valor === "string"){
                     localStorage.setItem(chave,valor);
@@ -2269,7 +2294,7 @@ function dataEntre(inicio,fim){
 
 function formatarDataCurta(data){
     if(!data) return "";
-    const p = data.split("-");
+    const p = String(data).split("-").map(soDigitos);
     return p[2] + "/" + p[1];
 }
 
@@ -3218,12 +3243,17 @@ function mostrarNotificacao(titulo,texto){
         return;
     }
 
+    const opcoes = { body:texto, tag:"fitpro-lembrete", icon:"icon-192.png", badge:"icon-192.png" };
+    /* v25: no Android (Chrome e app da Play) "new Notification" não funciona;
+       usa o service worker quando ele existe. */
+    if("serviceWorker" in navigator && navigator.serviceWorker.controller){
+        navigator.serviceWorker.ready
+            .then(reg => reg.showNotification(titulo, opcoes))
+            .catch(() => toast(texto));
+        return;
+    }
     try{
-        new Notification(titulo,{
-            body:texto,
-            tag:"fitpro-lembrete",
-            icon:"icon.svg"
-        });
+        new Notification(titulo, opcoes);
     }catch(e){
         toast(texto);
     }

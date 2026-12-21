@@ -1,10 +1,12 @@
 /* PROFIT — Service Worker (offline).
    Ao publicar uma nova versão do app, aumente CACHE_VERSION (ex.: profit-v4). */
-const CACHE_VERSION = "profit-v24";
+const CACHE_VERSION = "profit-v26";
 const ARQUIVOS = [
   "./",
   "./index.html",
   "./manifest.json",
+  "./privacidade.html",
+  "./excluir-conta.html",
   "./css/app.css",
   "./js/foods.js",
   "./js/nutrition.js",
@@ -56,14 +58,20 @@ self.addEventListener("fetch", event => {
 
   /* Páginas: tenta a rede (versão nova); sem internet, usa o cache. */
   if(req.mode === "navigate"){
+    /* v25: só a página do app é guardada como index.html.
+       Privacidade e Excluir conta ficam com o próprio nome (antes sobrescreviam o app no cache). */
+    const ehApp = /\/(index\.html)?$/.test(url.pathname);
     event.respondWith(
       fetch(req)
         .then(resp => {
-          const copia = resp.clone();
-          caches.open(CACHE_VERSION).then(c => c.put("./index.html", copia));
+          if(resp && resp.status === 200){
+            const copia = resp.clone();
+            caches.open(CACHE_VERSION).then(c => c.put(ehApp ? "./index.html" : url.pathname, copia));
+          }
           return resp;
         })
-        .catch(() => caches.match("./index.html"))
+        .catch(() => (ehApp ? caches.match("./index.html")
+          : caches.match(req, {ignoreSearch: true}).then(r => r || caches.match("./index.html"))))
     );
     return;
   }
@@ -81,6 +89,17 @@ self.addEventListener("fetch", event => {
         }
         return resp;
       }).catch(() => caches.match(req, {ignoreSearch: true}));
+    })
+  );
+});
+
+/* v25: tocar na notificação abre (ou traz para frente) o PROFIT. */
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(lista => {
+      for(const c of lista){ if("focus" in c) return c.focus(); }
+      return self.clients.openWindow("./index.html");
     })
   );
 });

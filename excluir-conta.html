@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f172a">
+<title>Excluir conta — PROFIT</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<script src="js/config.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  :root{--bg:#0b1220;--card:#111c2e;--txt:#e5e7eb;--sub:#94a3b8;--green:#22c55e;--red:#ef4444;--line:#1f2d44}
+  @media (prefers-color-scheme:light){:root{--bg:#eef2f7;--card:#fff;--txt:#0f172a;--sub:#475569;--line:#dbe3ee;--green:#16a34a;--red:#dc2626}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.6 Arial,Helvetica,sans-serif}
+  main{max-width:640px;margin:0 auto;padding:24px 18px 60px}
+  .topo{display:flex;align-items:center;gap:12px}
+  .logo{font-size:34px}
+  h1{font-size:24px;margin:0}
+  section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:14px 0}
+  h2{font-size:18px;margin:0 0 8px}
+  ol,ul{padding-left:20px;margin:6px 0}
+  a{color:var(--green)}
+  .nota{color:var(--sub);font-size:14px}
+  #googleBtn{display:flex;justify-content:center;min-height:44px;margin:12px 0}
+  .btn{width:100%;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:bold;cursor:pointer}
+  .btn-red{background:var(--red);color:#fff}
+  .btn-light{background:transparent;color:var(--txt);border:1px solid var(--line);margin-top:8px}
+  .btn:disabled{opacity:.6;cursor:default}
+  #msg{margin-top:12px;font-weight:bold}
+  #msg.ok{color:var(--green)} #msg.erro{color:var(--red)}
+  .oculto{display:none}
+</style>
+</head>
+<body>
+<main>
+  <div class="topo"><div class="logo">🌱</div><h1>Excluir conta do PROFIT</h1></div>
+
+  <section>
+    <h2>📱 Pelo app (mais rápido)</h2>
+    <ol>
+      <li>Abra o PROFIT e toque em <b>Perfil</b>.</li>
+      <li>Abra <b>Configuração</b> e vá em <b>Conta e sincronização</b>.</li>
+      <li>Toque em <b>"Excluir minha conta e dados da nuvem"</b> e confirme.</li>
+    </ol>
+  </section>
+
+  <section>
+    <h2>🌐 Por esta página</h2>
+    <p>Entre com a mesma conta Google que você usa no PROFIT. Depois confirme a exclusão.</p>
+
+    <div id="passoLogin">
+      <div id="googleBtn"></div>
+      <p class="nota" id="avisoLogin"></p>
+    </div>
+
+    <div id="passoExcluir" class="oculto">
+      <p>Conta: <b id="contaEmail"></b></p>
+      <p><b>Será apagado da nuvem:</b> seu cadastro, refeições, peso, medidas, água, metas, alimentos próprios e conquistas.</p>
+      <button class="btn btn-red" id="excluirBtn" type="button">🗑️ Excluir minha conta e dados</button>
+      <button class="btn btn-light" id="cancelarBtn" type="button">Cancelar</button>
+    </div>
+
+    <div id="msg" role="status" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <h2>ℹ️ Bom saber</h2>
+    <ul>
+      <li>A exclusão é imediata e não pode ser desfeita.</li>
+      <li>Os dados guardados no próprio aparelho continuam lá até você desinstalar o app ou limpar os dados dele.</li>
+      <li>Quer guardar uma cópia antes? No app, em Perfil, use <b>"Exportar dados"</b>.</li>
+      <li>Não consegue entrar? Peça a exclusão pelo e-mail <b>[E-MAIL DE CONTATO]</b>, a partir do e-mail da sua conta.</li>
+    </ul>
+  </section>
+
+  <p class="nota"><a href="privacidade.html">Política de Privacidade</a> · <a href="./">Voltar para o PROFIT</a></p>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var CFG = window.PROFIT_CLOUD || {};
+  var sessao = null;
+  function $(id) { return document.getElementById(id); }
+  function msg(t, tipo) { var m = $('msg'); m.textContent = t || ''; m.className = tipo || ''; }
+
+  function api(action, payload) {
+    return fetch(CFG.apiUrl, {
+      method: 'POST',
+      body: JSON.stringify(Object.assign({ action: action }, payload || {}))
+    }).then(function (r) { return r.json(); });
+  }
+
+  function aoEntrar(resp) {
+    msg('Conferindo sua conta...');
+    api('login', { idToken: resp.credential }).then(function (r) {
+      if (!r || !r.ok) { msg('Não foi possível entrar. Tente de novo.', 'erro'); return; }
+      sessao = r.session;
+      $('contaEmail').textContent = (r.user && r.user.email) || '';
+      $('passoLogin').classList.add('oculto');
+      $('passoExcluir').classList.remove('oculto');
+      msg('');
+    }).catch(function () { msg('Sem conexão. Tente de novo.', 'erro'); });
+  }
+
+  function iniciar(t) {
+    if (!CFG.clientId || !CFG.apiUrl) { $('avisoLogin').textContent = 'Login indisponível no momento. Use o app ou o e-mail abaixo.'; return; }
+    if (!(window.google && google.accounts && google.accounts.id)) {
+      if (t < 40) setTimeout(function () { iniciar(t + 1); }, 500);
+      else $('avisoLogin').textContent = 'Não foi possível carregar o login do Google. Confira a internet.';
+      return;
+    }
+    google.accounts.id.initialize({ client_id: CFG.clientId, callback: aoEntrar, auto_select: false });
+    google.accounts.id.renderButton($('googleBtn'), { theme: 'filled_black', size: 'large', text: 'continue_with', shape: 'pill', locale: 'pt-BR' });
+  }
+
+  $('cancelarBtn').onclick = function () {
+    if (sessao) api('logout', { session: sessao }).catch(function () {});
+    sessao = null;
+    $('passoExcluir').classList.add('oculto');
+    $('passoLogin').classList.remove('oculto');
+    msg('Nada foi excluído.');
+  };
+
+  $('excluirBtn').onclick = function () {
+    if (!sessao) return;
+    if (!confirm('Excluir sua conta e TODOS os seus dados da nuvem?\n\nEssa ação não pode ser desfeita.')) return;
+    var b = $('excluirBtn'); b.disabled = true;
+    msg('Excluindo...');
+    api('delete', { session: sessao, confirmar: true }).then(function (r) {
+      if (!r || !r.ok) { b.disabled = false; msg('Não foi possível excluir agora. Tente de novo.', 'erro'); return; }
+      sessao = null;
+      $('passoExcluir').classList.add('oculto');
+      msg('✅ Pronto. Sua conta e seus dados da nuvem foram excluídos.', 'ok');
+    }).catch(function () { b.disabled = false; msg('Sem conexão. Tente de novo.', 'erro'); });
+  };
+
+  iniciar(0);
+})();
+</script>
+</body>
+</html>

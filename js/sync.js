@@ -14,7 +14,7 @@
   function put(k, v) { try { setOrig.call(LS, k, String(v)); } catch (e) {} }
   function del(k) { try { removeOrig.call(LS, k); } catch (e) {} }
 
-  var ESTADO = ['pfsync_session', 'pfsync_exp', 'pfsync_user', 'pfsync_base', 'pfsync_hash', 'pfsync_last'];
+  var ESTADO = ['pfsync_session', 'pfsync_exp', 'pfsync_user', 'pfsync_base', 'pfsync_hash', 'pfsync_last', 'pfsync_baseidx'];
   var EXCLUI = [/^profit_backup_prompted_/, /^nutri_tela_atual$/];
 
   function deveSincronizar(k) {
@@ -60,7 +60,94 @@
   }
   function primitivos(arr) { return arr.every(function (e) { return e === null || typeof e !== 'object'; }); }
 
+
+  /* ---------- v26: mesclagem em 3 vias (nuvem x aparelho x última sincronização) ----------
+     Guarda um "índice" da última sincronização (hash de cada chave e de cada alimento por id).
+     Assim dá para saber quem mudou o quê: o que só a nuvem mudou vem da nuvem, o que só o
+     aparelho mudou vem do aparelho, alimento apagado não volta e alimento novo não some. */
+  function hs(t) {
+    t = String(t); var h = 5381;
+    for (var i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36) + '.' + t.length;
+  }
+  function temId(e) { return isObj(e) && (typeof e.id === 'number' || typeof e.id === 'string'); }
+  function colecao(p) {
+    if (Array.isArray(p)) {
+      if (!p.every(temId)) return null;
+      return { tipo: 'arr', subs: [], itens: p.map(function (e) { return ['i' + e.id, '', e]; }) };
+    }
+    if (isObj(p)) {
+      var subs = Object.keys(p), itens = [];
+      for (var i = 0; i < subs.length; i++) {
+        var v = p[subs[i]];
+        if (!Array.isArray(v) || !v.every(temId)) return null;
+        v.forEach(function (e) { itens.push([subs[i] + '\u0001' + e.id, subs[i], e]); });
+      }
+      return { tipo: 'obj', subs: subs, itens: itens };
+    }
+    return null;
+  }
+  function idxDe(obj) {
+    var out = {};
+    Object.keys(obj).forEach(function (k) {
+      var c = colecao(parse(obj[k])), i = null;
+      if (c) { i = {}; c.itens.forEach(function (x) { i[x[0]] = hs(JSON.stringify(x[2])); }); }
+      out[k] = { h: hs(obj[k]), i: i };
+    });
+    return out;
+  }
+  /* bi = índice dos itens na última sincronização ({} quando não existe); prefLocal decide empate */
+  function mergeColecao(cloud, local, bi, prefLocal) {
+    var pc = colecao(parse(cloud)), pl = colecao(parse(local));
+    if (!pc || !pl || pc.tipo !== pl.tipo) return null;
+    var mc = {}, ml = {}, ordem = [], visto = {};
+    pc.itens.forEach(function (x) { mc[x[0]] = x; if (!visto[x[0]]) { visto[x[0]] = 1; ordem.push(x[0]); } });
+    pl.itens.forEach(function (x) { ml[x[0]] = x; if (!visto[x[0]]) { visto[x[0]] = 1; ordem.push(x[0]); } });
+    var fica = [];
+    ordem.forEach(function (key) {
+      var xc = mc[key], xl = ml[key], b = bi[key];
+      if (xc && xl) {
+        var hc = hs(JSON.stringify(xc[2])), hl = hs(JSON.stringify(xl[2]));
+        if (hc === hl || b === hl) fica.push(xc);          // aparelho não mexeu: vale a nuvem
+        else if (b === hc) fica.push(xl);                   // nuvem não mexeu: vale o aparelho
+        else fica.push(prefLocal ? xl : xc);                // os dois editaram o mesmo item
+      } else if (xc) {
+        if (b === undefined || b !== hs(JSON.stringify(xc[2]))) fica.push(xc); // novo na nuvem (ou editado lá)
+      } else {
+        if (b === undefined || b !== hs(JSON.stringify(xl[2]))) fica.push(xl); // novo no aparelho (ou editado aqui)
+      }
+    });
+    if (pc.tipo === 'arr') return JSON.stringify(fica.map(function (x) { return x[2]; }));
+    var res = {};
+    pc.subs.concat(pl.subs).forEach(function (s) { res[s] = []; });
+    fica.forEach(function (x) { res[x[1]].push(x[2]); });
+    Object.keys(res).forEach(function (s) {           // dia que ficou vazio porque alguém apagou tudo: some
+      if (!res[s].length && !(pc.subs.indexOf(s) >= 0 && pl.subs.indexOf(s) >= 0)) delete res[s];
+    });
+    return JSON.stringify(res);
+  }
+  function mesclar3(cloud, local, base) {
+    var out = {}, feitas = {};
+    Object.keys(cloud).concat(Object.keys(local), Object.keys(base)).forEach(function (k) {
+      if (feitas[k]) return; feitas[k] = 1;
+      var inC = k in cloud, inL = k in local, b = base[k];
+      if (inC && inL && cloud[k] === local[k]) { out[k] = local[k]; return; }
+      if (!b) {                                          // chave nova dos dois lados
+        if (inC && inL) out[k] = mergeValor(cloud[k], local[k], true);
+        else if (inL || inC) out[k] = inL ? local[k] : cloud[k];
+        return;
+      }
+      var cMud = !inC || hs(cloud[k]) !== b.h, lMud = !inL || hs(local[k]) !== b.h;
+      if (!lMud) { if (inC) out[k] = cloud[k]; return; }  // só a nuvem mudou (ou apagou)
+      if (!cMud) { if (inL) out[k] = local[k]; return; }  // só o aparelho mudou (ou apagou)
+      if (!inC || !inL) { out[k] = inL ? local[k] : cloud[k]; return; }
+      out[k] = (b.i && mergeColecao(cloud[k], local[k], b.i, true)) || mergeValor(cloud[k], local[k], true);
+    });
+    return out;
+  }
   function mergeValor(cloud, local, prefLocal) {
+    var juntos = mergeColecao(cloud, local, {}, prefLocal);   // v26: alimentos por id, nada some
+    if (juntos !== null) return juntos;
     var pa = parse(cloud), pb = parse(local);
     if (isObj(pa) && isObj(pb)) {
       var out = Object.assign({}, pa);
@@ -98,6 +185,7 @@
     return out;
   }
   function aplicarLocal(obj) {
+    Object.keys(snapshot()).forEach(function (k) { if (!(k in obj)) removeOrig.call(LS, k); });  // v26: apagado em outro aparelho
     Object.keys(obj).forEach(function (k) {
       if (deveSincronizar(k) && typeof obj[k] === 'string') setOrig.call(LS, k, obj[k]);
     });
@@ -124,14 +212,17 @@
     clearTimeout(timer);
     timer = setTimeout(function () { sincronizar(motivo || 'auto'); }, ms || 4000);
   }
-  function marcar(base, h) { put('pfsync_base', base); put('pfsync_hash', h); }
+  function marcar(base, h, obj) {
+    put('pfsync_base', base); put('pfsync_hash', h);
+    if (obj) { try { put('pfsync_baseidx', JSON.stringify(idxDe(obj))); } catch (e) { del('pfsync_baseidx'); } }
+  }
 
   function enviar(obj, base) {
     return api('push', { session: get('pfsync_session'), data: obj, base: base }).then(function (r) {
       if (r.error === 'unauthorized') { sessaoExpirada(); throw new Error('unauthorized'); }
       if (r.error === 'conflict') { repetir = true; return; }
       if (!r.ok) throw new Error(r.error || 'falha_envio');
-      marcar(r.updatedAt, hash(obj));
+      marcar(r.updatedAt, hash(obj), obj);
     });
   }
 
@@ -154,12 +245,12 @@
       var temLocal = Object.keys(local).length > 0;
 
       if (!pull.exists) {
-        if (temLocal) await enviar(local, 0); else marcar(0, hLocal);
+        if (temLocal) await enviar(local, 0); else marcar(0, hLocal, local);
       } else {
         var cloud = sanear(JSON.parse(pull.data));
         if (base !== null && Number(base) === Number(pull.updatedAt)) {
           if (hLocal !== get('pfsync_hash')) await enviar(local, pull.updatedAt);
-          else marcar(pull.updatedAt, hLocal);
+          else marcar(pull.updatedAt, hLocal, local);
         } else {
           var merged;
           if (!temLocal) merged = cloud;
@@ -169,12 +260,17 @@
               await sairLocal(false);
               return;
             }
-            merged = mesclar(cloud, local, !primeiro);
+            if (primeiro) merged = mesclar(cloud, local, false);
+            else if (hLocal === get('pfsync_hash')) merged = cloud;   // v26: aparelho não mudou nada: vale a nuvem
+            else {
+              var bidx = parse(get('pfsync_baseidx'));
+              merged = isObj(bidx) ? mesclar3(cloud, local, bidx) : mesclar(cloud, local, true);
+            }
           }
           if (hash(merged) !== hLocal) { aplicarLocal(merged); recarregar = true; }
           local = snapshot();
           if (hash(local) !== hash(cloud)) await enviar(local, pull.updatedAt);
-          else marcar(pull.updatedAt, hash(local));
+          else marcar(pull.updatedAt, hash(local), local);
         }
       }
       put('pfsync_last', Date.now());
@@ -232,7 +328,7 @@
       put('pfsync_exp', r.exp);
       put('pfsync_user', JSON.stringify(r.user || {}));
       put('pfsync_owner', email);
-      del('pfsync_base'); del('pfsync_hash');
+      del('pfsync_base'); del('pfsync_hash'); del('pfsync_baseidx');
       renderUI();
       await sincronizar('login');
     } catch (e) {
