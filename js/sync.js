@@ -314,6 +314,8 @@
     try {
       var r = await api('login', { idToken: resp.credential, aparelho: aparelho() });
       if (r.error === 'bloqueado') { setAviso('Esta conta está bloqueada. Fale com o responsável pelo PROFIT.'); aviso('Conta bloqueada.'); return; }
+      if (r.error === 'servidor_ocupado' || r.error === 'muitas_tentativas') { setAviso('Muitos acessos agora. Tente de novo em 1 minuto.'); return; }
+      if (r.error === 'cadastros_pausados') { setAviso('Novos cadastros pausados por alguns minutos. Tente de novo mais tarde.'); return; }
       if (!r.ok) { setAviso('Não foi possível entrar. Tente novamente.'); return; }
 
       var email = (r.user && r.user.email) || '';

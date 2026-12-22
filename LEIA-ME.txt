@@ -100,7 +100,7 @@ NOVIDADES v26 (segurança e sincronização)
 
 NOVIDADES v27 (modo admin)
 - Painel admin: Configuração > Conta > "🛡️ Painel admin". Só aparece para a conta
-  caiovinicios005@gmail.com (ADMIN_EMAIL no Code.gs). O servidor confere em todo pedido.
+  admin definida no Code.gs (ADMIN_EMAIL). O servidor confere em todo pedido.
 - Painel: contas, ativas hoje, novas na semana, paradas há 7+ dias, planos pagos,
   bloqueadas, gráfico de logins dos 7 dias, planos vencendo e últimos acessos.
 - Usuários: busca, filtros, detalhe (cadastro, último login, último uso, aparelho,
@@ -115,3 +115,14 @@ NOVIDADES v27 (modo admin)
   volume (o flood não passa mais na virada dos 10 minutos).
   Depois de colar: salvar, rodar configurarPlanilha() uma vez e criar NOVA VERSÃO da
   implantação. A URL não muda.
+
+NOVIDADES v28 (auditoria de segurança)
+- Code.gs v28: admin preso à conta Google (não só ao e-mail); teto global de consultas
+  ao Google no login e de contas novas por hora (flood não queima a cota nem enche a
+  planilha); leituras conferem a linha (pedidos ao mesmo tempo nunca trocam a conta);
+  sessões novas gravadas com "h" na frente (não viram fórmula; as antigas continuam).
+  Para trocar a conta admin: mude ADMIN_EMAIL e rode trocarAdmin() no editor.
+- js/sync.js: avisos claros quando o servidor está ocupado ou os cadastros pausados.
+- LEIA-ME não mostra mais o e-mail do admin (este arquivo fica público no GitHub).
+  Depois de colar o Code.gs: salvar, rodar configurarPlanilha() uma vez e criar NOVA
+  VERSÃO da implantação. A URL não muda.
