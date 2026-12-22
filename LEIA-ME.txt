@@ -155,3 +155,12 @@ NOVIDADES v29.1
 - Code.gs v29.1: ação nova "relatorio" e coluna M "relatorios" na aba usuarios (criada
   sozinha). Depois de colar: salvar e criar NOVA VERSÃO da implantação.
 - Arquivos alterados desde a v29: js/app.js, js/sync.js, css/app.css, index.html, sw.js.
+
+NOVIDADES v29.2 (acessos do painel admin)
+- Antes, só o login era gravado nos acessos. Quem já estava logado e só abria o app não
+  aparecia. Agora "📱 abriu o app" também aparece (no máximo 1 registro a cada 2 h por conta,
+  para não encher a planilha), com o aparelho.
+- Filtro novo "📱 Abriu o app" na aba Acessos. O gráfico do painel conta login + abriu o app.
+- A lista de acessos não para mais numa linha vazia ou fora de ordem da aba "acessos".
+- Code.gs v29.2. Arquivos alterados desde a v29.1: js/admin.js, js/sync.js, css/app.css,
+  index.html, sw.js. Depois de colar o Code.gs: salvar e criar NOVA VERSÃO da implantação.

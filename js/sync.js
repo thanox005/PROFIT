@@ -248,7 +248,7 @@
     setStatus('Sincronizando…');
     var recarregar = false;
     try {
-      var pull = await api('pull', { session: get('pfsync_session') });
+      var pull = await api('pull', { session: get('pfsync_session'), aparelho: aparelho() });   // v29.2: registra "abriu o app" 
       if (pull.error === 'unauthorized') { sessaoExpirada(); return; }
       if (!pull.ok) throw new Error(pull.error || 'falha');
 

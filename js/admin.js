@@ -222,16 +222,16 @@
     var dias = [], max = 1;
     for (var i = 6; i >= 0; i--) {
       var ini = inicioHoje() - i * DIA, fim = ini + DIA;
-      var n = dados.acessos.filter(function (a) { return a.resultado === 'entrou' && a.t >= ini && a.t < fim; }).length;
+      var n = dados.acessos.filter(function (a) { return usou(a) && a.t >= ini && a.t < fim; }).length;
       var pessoas = {};
-      dados.acessos.forEach(function (a) { if (a.t >= ini && a.t < fim && a.resultado === 'entrou') pessoas[a.chave] = 1; });
+      dados.acessos.forEach(function (a) { if (a.t >= ini && a.t < fim && usou(a)) pessoas[a.chave] = 1; });
       dias.push({ ini: ini, n: n, p: Object.keys(pessoas).length });
       if (n > max) max = n;
     }
-    h += '<div class="adm-box"><div class="adm-box-t">Logins nos últimos 7 dias</div><div class="adm-barras">' +
+    h += '<div class="adm-box"><div class="adm-box-t">Acessos nos últimos 7 dias (login ou abriu o app)</div><div class="adm-barras">' +
       dias.map(function (d) {
         var dt = new Date(d.ini);
-        return '<div class="adm-barra" title="' + d.n + ' logins, ' + d.p + ' pessoas"><span class="adm-barra-n">' + d.n + '</span>' +
+        return '<div class="adm-barra" title="' + d.n + ' acessos, ' + d.p + ' pessoas"><span class="adm-barra-n">' + d.n + '</span>' +
           '<i style="height:' + Math.max(4, Math.round(d.n / max * 70)) + 'px"></i>' +
           '<span class="adm-barra-d">' + dt.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '') + '</span></div>';
       }).join('') + '</div></div>';
@@ -342,7 +342,7 @@
   }
 
   function telaAcessosTopo() {
-    var f = [['todos', 'Todos'], ['entrou', '✅ Entrou'], ['barrado', '⛔ Barrado'], ['admin', '🛡️ Ações admin']];
+    var f = [['todos', 'Todos'], ['entrou', '✅ Entrou'], ['abriu', '📱 Abriu o app'], ['barrado', '⛔ Barrado'], ['admin', '🛡️ Ações admin']];
     var p = pessoaA && achar(pessoaA);
     return (p ? '<div class="adm-pessoa">Acessos de <b>' + esc(p.nome || p.email) + '</b> <button type="button" class="adm-link" data-aba="acessos">✕ ver todos</button></div>'
               : '<input type="search" class="adm-busca" id="admBuscaA" placeholder="🔎 Filtrar por pessoa" value="' + esc(buscaA) + '">') +
@@ -353,7 +353,8 @@
       '</div><div id="admListaA"></div>';
   }
 
-  function tipoAcesso(r) { return r === 'entrou' ? 'entrou' : r === 'barrado' ? 'barrado' : 'admin'; }
+  function tipoAcesso(r) { return r === 'entrou' ? 'entrou' : r === 'barrado' ? 'barrado' : r === 'abriu o app' ? 'abriu' : 'admin'; }
+  function usou(a) { return a.resultado === 'entrou' || a.resultado === 'abriu o app'; }   // v29.2
 
   function renderAcessos() {
     var el = q('admListaA');
@@ -377,7 +378,7 @@
 
   function linhaAcesso(a) {
     var tipo = tipoAcesso(a.resultado);
-    var ic = tipo === 'entrou' ? '✅' : tipo === 'barrado' ? '⛔' : '🛡️';
+    var ic = tipo === 'entrou' ? '✅' : tipo === 'barrado' ? '⛔' : tipo === 'abriu' ? '📱' : '🛡️';
     var existe = !!achar(a.chave);
     return '<' + (existe ? 'button type="button" data-user="' + esc(a.chave) + '"' : 'div') + ' class="adm-acesso t-' + tipo + '">' +
       '<span class="adm-ac-ic">' + ic + '</span>' +

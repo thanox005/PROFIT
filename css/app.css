@@ -1485,3 +1485,6 @@ div.adm-acesso{cursor:default}
 
 /* v29.1: contador de resumos do Free */
 .resumo-cota{margin-top:6px;font-weight:600}
+
+/* v29.2: acesso "abriu o app" */
+.adm-acesso.t-abriu{border-color:#38bdf866}
