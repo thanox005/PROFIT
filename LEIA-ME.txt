@@ -97,3 +97,21 @@ NOVIDADES v26 (segurança e sincronização)
   Depois de colar: salvar, rodar configurarPlanilha() uma vez e criar NOVA VERSÃO da
   implantação (Implantar > Gerenciar implantações > editar > Nova versão). A URL não muda.
 - Inclui tudo da v25 (privacidade, excluir conta, lembretes no Android).
+
+NOVIDADES v27 (modo admin)
+- Painel admin: Configuração > Conta > "🛡️ Painel admin". Só aparece para a conta
+  caiovinicios005@gmail.com (ADMIN_EMAIL no Code.gs). O servidor confere em todo pedido.
+- Painel: contas, ativas hoje, novas na semana, paradas há 7+ dias, planos pagos,
+  bloqueadas, gráfico de logins dos 7 dias, planos vencendo e últimos acessos.
+- Usuários: busca, filtros, detalhe (cadastro, último login, último uso, aparelho,
+  sessões abertas) e ações: forçar sair, bloquear/liberar, excluir conta.
+- Plano por conta: plano (Free/Pro/Fundador/Nutri), validade, origem e nutri vinculada.
+  Ainda NÃO libera nem bloqueia nada no app (fica pronto para a cobrança).
+- Acessos: cada login (entrou/barrado) e cada ação do admin, por 7 ou 30 dias, por pessoa.
+- Conta bloqueada não entra e sai de todos os aparelhos. Os dados dela ficam guardados.
+- Arquivos novos/alterados: js/admin.js (novo), js/sync.js, index.html, css/app.css, sw.js.
+- Code.gs v27: abas novas/colunas novas são criadas sozinhas (a aba "usuarios" ganha
+  colunas F a L; quem já existe vira ativo + free). Também corrige a janela do limite de
+  volume (o flood não passa mais na virada dos 10 minutos).
+  Depois de colar: salvar, rodar configurarPlanilha() uma vez e criar NOVA VERSÃO da
+  implantação. A URL não muda.

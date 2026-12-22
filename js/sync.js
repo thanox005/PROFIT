@@ -312,7 +312,8 @@
     if (!resp || !resp.credential) return;
     setAviso('Entrando…');
     try {
-      var r = await api('login', { idToken: resp.credential });
+      var r = await api('login', { idToken: resp.credential, aparelho: aparelho() });
+      if (r.error === 'bloqueado') { setAviso('Esta conta está bloqueada. Fale com o responsável pelo PROFIT.'); aviso('Conta bloqueada.'); return; }
       if (!r.ok) { setAviso('Não foi possível entrar. Tente novamente.'); return; }
 
       var email = (r.user && r.user.email) || '';
@@ -334,6 +335,35 @@
     } catch (e) {
       setAviso('Sem conexão. Tente novamente.');
     }
+  }
+
+  /* v27: nome curto do aparelho para o registro de acessos (ex.: "Android · Chrome · app") */
+  function aparelho() {
+    var ua = navigator.userAgent || '';
+    var so = /Android/i.test(ua) ? 'Android' : /iPhone/i.test(ua) ? 'iPhone' : /iPad/i.test(ua) ? 'iPad'
+      : /Windows/i.test(ua) ? 'Windows' : /Macintosh|Mac OS/i.test(ua) ? 'Mac' : /CrOS/i.test(ua) ? 'Chromebook' : /Linux/i.test(ua) ? 'Linux' : 'Outro';
+    var nav = /SamsungBrowser/i.test(ua) ? 'Samsung' : /Edg\//i.test(ua) ? 'Edge' : /OPR\//i.test(ua) ? 'Opera'
+      : /Firefox|FxiOS/i.test(ua) ? 'Firefox' : /Chrome|CriOS/i.test(ua) ? 'Chrome' : /Safari/i.test(ua) ? 'Safari' : 'Navegador';
+    var app = false;
+    try { app = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) {}
+    return so + ' · ' + nav + (app ? ' · app' : '');
+  }
+
+  /* v27: quem entrou antes da v27 não tem o campo "admin"; pergunta uma vez ao servidor */
+  var conferindoPapel = false;
+  function conferirPapel() {
+    if (!logado() || conferindoPapel) return;
+    var u = {}; try { u = JSON.parse(get('pfsync_user') || '{}'); } catch (e) {}
+    if (typeof u.admin === 'boolean') return;
+    try { if (sessionStorage.getItem('pfsync_papel') === '1') return; sessionStorage.setItem('pfsync_papel', '1'); } catch (e) {}  // 1 vez por sessão
+    conferindoPapel = true;
+    api('admin', { session: get('pfsync_session'), op: 'eu' }).then(function (r) {
+      conferindoPapel = false;
+      if (!r || !r.ok) return;
+      u.admin = r.admin === true; u.plano = r.plano || 'free';
+      put('pfsync_user', JSON.stringify(u));
+      renderUI();
+    }, function () { conferindoPapel = false; });
   }
 
   var gsiIniciado = false;
@@ -436,7 +466,10 @@
       q('syncEmail').textContent = u.email || '';
       q('syncAvatar').textContent = (nome.trim().charAt(0) || '?').toUpperCase();
       off.style.display = 'none'; on.style.display = 'block';
+      var adm = q('adminAbrirBtn');
+      if (adm) adm.style.display = u.admin === true ? 'block' : 'none';
       setStatus();
+      conferirPapel();
     } else {
       on.style.display = 'none'; off.style.display = 'block';
       setAviso();
@@ -490,7 +523,10 @@
   window.addEventListener('online', function () { atualizarGate(); sincronizar('abrir'); });
   window.addEventListener('offline', function () { atualizarGate(); });
 
-  window.PROFIT_SYNC = { sincronizar: sincronizar, logado: logado, precisaLogin: precisaLogin };
+  window.PROFIT_SYNC = { sincronizar: sincronizar, logado: logado, precisaLogin: precisaLogin,
+    // v27: usados pelo painel admin (o servidor confere a conta em todo pedido)
+    api: api, sessao: function () { return get('pfsync_session'); }, sessaoExpirada: sessaoExpirada,
+    usuario: function () { try { return JSON.parse(get('pfsync_user') || '{}'); } catch (e) { return {}; } } };
 
   ligarBotoes();
   ligarAbaPerfil();
