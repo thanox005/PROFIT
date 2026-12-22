@@ -143,3 +143,15 @@ NOVIDADES v29 (planos Free e Pro valendo)
 - Arquivos alterados: js/app.js, js/sync.js, js/admin.js, css/app.css, index.html, sw.js.
   Depois de colar o Code.gs: salvar e criar NOVA VERSÃO da implantação (não precisa rodar
   configurarPlanilha). A URL não muda.
+
+NOVIDADES v29.1
+- Corrigido o "⭐ Conhecer o Pro": a lista do Pro já abria visível e o botão só sumia.
+  Agora abre uma tela própria do Pro (preço, o que libera, Voltar e Entendi).
+- Free: o botão "📋 Copiar resumo" e o "📲 Compartilhar" mostram um aviso; no Free o
+  resumo é copiado à mão (tocar e segurar no texto da prévia). O texto continua selecionável.
+- Free: até 10 resumos por mês (mês de Brasília), contados no servidor. Gerar de novo o
+  mesmo resumo (mesmo dia ou mesmo período) no mês não conta outra vez. Mostra "x/10 este mês".
+  No Free o resumo precisa de conta e de internet. Pro gera sem limite, até sem internet.
+- Code.gs v29.1: ação nova "relatorio" e coluna M "relatorios" na aba usuarios (criada
+  sozinha). Depois de colar: salvar e criar NOVA VERSÃO da implantação.
+- Arquivos alterados desde a v29: js/app.js, js/sync.js, css/app.css, index.html, sw.js.

@@ -346,7 +346,9 @@
       }
       put('pfsync_session', r.session);
       put('pfsync_exp', r.exp);
-      put('pfsync_user', JSON.stringify(r.user || {}));
+      var usr = r.user || {};
+      if (typeof usr.relatoriosUsados === 'number') usr.relatoriosMes = hojeLocal().slice(0, 7);
+      put('pfsync_user', JSON.stringify(usr));
       put('pfsync_owner', email);
       avisarPlano();
       del('pfsync_base'); del('pfsync_hash'); del('pfsync_baseidx');
@@ -381,7 +383,10 @@
     var val = typeof u.validade === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(u.validade) ? u.validade : '';
     var vencido = p !== 'free' && !!val && val < hojeLocal();
     if (vencido) p = 'free';
-    return { plano: p, validade: val, vencido: vencido || u.vencido === true, limiteAlimentos: p === 'free' ? LIMITE_FREE : 0 };
+    var usados = Number(u.relatoriosUsados);
+    if (u.relatoriosMes && u.relatoriosMes !== hojeLocal().slice(0, 7)) usados = 0;   // virou o mês (o servidor confere)
+    return { plano: p, validade: val, vencido: vencido || u.vencido === true, limiteAlimentos: p === 'free' ? LIMITE_FREE : 0,
+      limiteRelatorios: p === 'free' ? 10 : 0, relatoriosUsados: Number.isFinite(usados) && usados >= 0 ? usados : 0 };
   }
   function guardarPlano(r) {
     var u = {}; try { u = JSON.parse(get('pfsync_user') || '{}'); } catch (e) {}
@@ -390,6 +395,15 @@
     if ('validade' in r) u.validade = r.validade || '';
     if ('vencido' in r) u.vencido = r.vencido === true;
     if ('planoContratado' in r) u.planoContratado = r.planoContratado;
+    if (typeof r.relatoriosUsados === 'number') { u.relatoriosUsados = r.relatoriosUsados; u.relatoriosMes = hojeLocal().slice(0, 7); }
+    put('pfsync_user', JSON.stringify(u));
+    avisarPlano();
+  }
+  /* v29.1: o servidor devolveu quantos resumos já foram usados no mês */
+  function anotarRelatorios(n, planoServidor) {
+    var u = {}; try { u = JSON.parse(get('pfsync_user') || '{}'); } catch (e) {}
+    u.relatoriosUsados = Number(n) || 0; u.relatoriosMes = hojeLocal().slice(0, 7);
+    if (PLANOS_OK.indexOf(planoServidor) >= 0) u.plano = planoServidor;
     put('pfsync_user', JSON.stringify(u));
     avisarPlano();
   }
@@ -572,7 +586,7 @@
     // v27: usados pelo painel admin (o servidor confere a conta em todo pedido)
     api: api, sessao: function () { return get('pfsync_session'); }, sessaoExpirada: sessaoExpirada,
     usuario: function () { try { return JSON.parse(get('pfsync_user') || '{}'); } catch (e) { return {}; } },
-    plano: plano };   // v29
+    plano: plano, anotarRelatorios: anotarRelatorios };   // v29 / v29.1
 
   ligarBotoes();
   ligarAbaPerfil();

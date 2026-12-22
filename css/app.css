@@ -1474,3 +1474,14 @@ div.adm-acesso{cursor:default}
 .limite-plano .modal-sub{line-height:1.45}
 .limite-plano-lista{margin:10px 0 4px;padding:0;list-style:none;display:grid;gap:6px;font-size:14px}
 .limite-plano-lista li{background:var(--soft);border:1px solid var(--border);border-radius:12px;padding:8px 10px}
+
+/* v29.1: [hidden] sempre esconde dentro do aviso (antes o display:grid da lista vencia) */
+#limitePlanoModal [hidden]{display:none !important}
+.pro-preco{font-size:15px;margin:6px 0 2px}
+.pro-preco b{font-size:20px;color:var(--green-text)}
+.pro-preco span{color:var(--muted);font-size:12px;margin:0 4px}
+.pro-preco-sub{color:var(--muted);font-size:11px;margin-bottom:6px}
+.pro-breve{color:var(--muted);font-size:11px;line-height:1.4;margin-top:8px}
+
+/* v29.1: contador de resumos do Free */
+.resumo-cota{margin-top:6px;font-weight:600}

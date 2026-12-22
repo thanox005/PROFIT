@@ -63,6 +63,7 @@ function salvarAlimentosPersonalizados(){
    mudar o plano no aparelho não libera nada na nuvem.
 ========================================================= */
 const LIMITE_FREE_ALIMENTOS = 10;
+const LIMITE_FREE_RELATORIOS = 10;   // v29.1: resumos por mês (o servidor conta)
 
 function planoAtual(){
     try{
@@ -93,7 +94,19 @@ function atualizarContadorAlimentos(){
     b.classList.toggle("no-limite", lim !== Infinity && qtd >= lim);
 }
 
-function mostrarLimitePlano(){
+/* v29.1: duas telas na mesma folha: "Limite do Free" e "PROFIT Pro".
+   (Na v29 a lista do Pro já aparecia aberta por causa do CSS e o botão só sumia.) */
+const TEXTOS_LIMITE = {
+    alimentos: { titulo:"⭐ Limite do plano Free" },
+    copiar: { titulo:"📋 Copiar com um toque é do Pro",
+        texto:"No plano Free você copia o resumo à mão: toque e segure no texto da prévia, selecione tudo e copie. Com o PROFIT Pro é um toque só." },
+    compartilhar: { titulo:"📲 Compartilhar é do Pro",
+        texto:"No plano Free você copia o resumo à mão: toque e segure no texto da prévia, selecione tudo, copie e cole no WhatsApp. Com o PROFIT Pro o resumo vai direto." },
+    relatorios: { titulo:"📊 Limite de resumos do mês" }
+};
+
+function mostrarLimitePlano(motivo){
+    motivo = TEXTOS_LIMITE[motivo] ? motivo : "alimentos";
     let m = $("limitePlanoModal");
     if(!m){
         m = document.createElement("div");
@@ -102,35 +115,72 @@ function mostrarLimitePlano(){
         m.setAttribute("aria-hidden","true");
         m.innerHTML =
             '<div class="food-modal limite-plano" role="dialog" aria-modal="true" aria-labelledby="limitePlanoTitulo">' +
-            '<div class="modal-head"><div class="card-title" id="limitePlanoTitulo" style="margin:0;">⭐ Limite do plano Free</div>' +
-            '<button aria-label="Fechar" class="modal-close" data-fechar type="button">×</button></div>' +
-            '<div class="modal-sub" id="limitePlanoTexto"></div>' +
-            '<ul class="limite-plano-lista" id="limitePlanoPro" hidden>' +
-            '<li>🥗 Alimentos próprios sem limite</li>' +
-            '<li>☁️ Tudo sincronizado entre seus aparelhos</li>' +
-            '<li>💚 Seus dados continuam salvos se o plano vencer</li></ul>' +
-            '<div class="modal-actions">' +
-            '<button class="btn btn-light" data-fechar type="button">Entendi</button>' +
-            '<button class="btn btn-green" id="limitePlanoConhecer" type="button">⭐ Conhecer o Pro</button>' +
-            '</div></div>';
+            // tela 1: limite
+            '<div data-tela="limite">' +
+              '<div class="modal-head"><div class="card-title" id="limitePlanoTitulo" style="margin:0;">⭐ Limite do plano Free</div>' +
+              '<button aria-label="Fechar" class="modal-close" data-fechar type="button">×</button></div>' +
+              '<div class="modal-sub" id="limitePlanoTexto"></div>' +
+              '<div class="modal-actions">' +
+                '<button class="btn btn-light" data-fechar type="button">Entendi</button>' +
+                '<button class="btn btn-green" id="limitePlanoConhecer" type="button">⭐ Conhecer o Pro</button>' +
+              '</div>' +
+            '</div>' +
+            // tela 2: PROFIT Pro
+            '<div data-tela="pro" hidden>' +
+              '<div class="modal-head"><div class="card-title" style="margin:0;">⭐ PROFIT Pro</div>' +
+              '<button aria-label="Fechar" class="modal-close" data-fechar type="button">×</button></div>' +
+              '<div class="pro-preco"><b>R$ 12,90</b>/mês <span>ou</span> <b>R$ 79,90</b>/ano</div>' +
+              '<div class="pro-preco-sub">No anual sai menos de R$ 7 por mês, com 7 dias grátis.</div>' +
+              '<ul class="limite-plano-lista">' +
+                '<li>🥗 Alimentos próprios sem limite</li>' +
+                '<li>📊 Resumos sem limite</li>' +
+                '<li>📋 Copiar e compartilhar o resumo com um toque</li>' +
+                '<li>💚 Seus dados continuam salvos se o plano vencer</li>' +
+              '</ul>' +
+              '<div class="pro-breve">A assinatura pelo app chega em breve. Até lá, tudo o que você já tem continua salvo.</div>' +
+              '<div class="modal-actions">' +
+                '<button class="btn btn-light" id="limitePlanoVoltar" type="button">← Voltar</button>' +
+                '<button class="btn btn-green" data-fechar type="button">Entendi</button>' +
+              '</div>' +
+            '</div>' +
+            '</div>';
         document.body.appendChild(m);
         const fechar = () => { m.classList.remove("show"); m.setAttribute("aria-hidden","true"); };
-        m.addEventListener("click", e => { if(e.target === m || e.target.hasAttribute("data-fechar")) fechar(); });
-        m.querySelector("#limitePlanoConhecer").onclick = () => {
-            m.querySelector("#limitePlanoPro").hidden = false;
-            m.querySelector("#limitePlanoConhecer").hidden = true;
-        };
+        m.addEventListener("click", e => {
+            const alvo = e.target && e.target.closest ? e.target.closest("[data-fechar]") : null;
+            if(e.target === m || alvo) fechar();
+        });
+        m.querySelector("#limitePlanoConhecer").onclick = () => trocarTelaLimite("pro");
+        m.querySelector("#limitePlanoVoltar").onclick = () => trocarTelaLimite("limite");
+        document.addEventListener("keydown", e => { if(e.key === "Escape" && m.classList.contains("show")) fechar(); });
     }
     const p = planoAtual();
     const qtd = alimentosPersonalizados.length;
-    $("limitePlanoTexto").textContent =
-        (p.vencido ? "Seu plano venceu e voltou para o Free. " : "") +
-        "No plano Free você cadastra até " + LIMITE_FREE_ALIMENTOS + " alimentos próprios (você tem " + qtd + "). " +
-        "Os que você já tem continuam salvos e podem ser editados. Com o PROFIT Pro não tem limite.";
-    m.querySelector("#limitePlanoPro").hidden = true;
-    m.querySelector("#limitePlanoConhecer").hidden = false;
+    const venceu = p.vencido ? "Seu plano venceu e voltou para o Free. " : "";
+    let texto = TEXTOS_LIMITE[motivo].texto || "";
+    if(motivo === "alimentos")
+        texto = "No plano Free você cadastra até " + LIMITE_FREE_ALIMENTOS + " alimentos próprios (você tem " + qtd + "). " +
+            "Os que você já tem continuam salvos e podem ser editados. Com o PROFIT Pro não tem limite.";
+    if(motivo === "relatorios")
+        texto = "No plano Free você gera até " + LIMITE_FREE_RELATORIOS + " resumos por mês (você usou " + relatoriosUsadosAgora() + "). " +
+            "Abrir de novo um resumo que você já gerou neste mês não conta. No dia 1º libera de novo.";
+    $("limitePlanoTitulo").textContent = TEXTOS_LIMITE[motivo].titulo;
+    $("limitePlanoTexto").textContent = venceu + texto;
+    trocarTelaLimite("limite");
     m.classList.add("show");
     m.setAttribute("aria-hidden","false");
+}
+
+function trocarTelaLimite(qual){
+    const m = $("limitePlanoModal");
+    if(!m) return;
+    m.querySelectorAll("[data-tela]").forEach(t => { t.hidden = t.getAttribute("data-tela") !== qual; });
+}
+
+function ehFree(){ return planoAtual().plano === "free"; }
+function relatoriosUsadosAgora(){
+    const n = Number(planoAtual().relatoriosUsados);
+    return Number.isFinite(n) && n >= 0 ? n : 0;
 }
 
 function abrirNovoAlimento(){
@@ -138,7 +188,7 @@ function abrirNovoAlimento(){
     abrirModalAlimento();
 }
 
-document.addEventListener("profit:plano", () => atualizarContadorAlimentos());
+document.addEventListener("profit:plano", () => { atualizarContadorAlimentos(); atualizarResumoPlanoUI(); });
 
 function listaCompletaAlimentos(){
     return alimentos.concat(alimentosPersonalizados);
@@ -2558,7 +2608,70 @@ function montarResumoPeriodo(inicio,fim){
     return texto;
 }
 
-function gerarResumoCompartilhamento(){
+/* v29.1: no Free cada resumo pede licença ao servidor (10 por mês). Pro gera direto, até sem internet. */
+let gerandoResumo = false;
+
+function chaveResumoAtual(){
+    if(modoResumoCompartilhamento === "dia") return "dia:" + dataAtual;
+    return "periodo:" + $("resumoDataInicio").value + ":" + $("resumoDataFim").value;
+}
+
+function atualizarResumoPlanoUI(){
+    const free = ehFree();
+    const copiar = $("copiarResumoBtn"), compartilhar = $("compartilharResumoBtn");
+    if(copiar) copiar.textContent = free ? "📋 Copiar resumo ⭐" : "📋 Copiar resumo";
+    if(compartilhar) compartilhar.textContent = free ? "📲 Compartilhar ⭐" : "📲 Compartilhar";
+    let info = $("resumoCota");
+    const acoes = document.querySelector(".share-actions");
+    if(!info && acoes){
+        info = document.createElement("div");
+        info.id = "resumoCota";
+        info.className = "share-note resumo-cota";
+        acoes.insertAdjacentElement("afterend", info);
+    }
+    if(info){
+        info.textContent = free
+            ? "📊 " + relatoriosUsadosAgora() + "/" + LIMITE_FREE_RELATORIOS + " resumos este mês (plano Free)"
+            : "";
+        info.style.display = free ? "block" : "none";
+    }
+}
+
+async function gerarResumoCompartilhamento(){
+    if(gerandoResumo) return "";
+    if(modoResumoCompartilhamento === "periodo"){
+        const ini = $("resumoDataInicio").value, fim = $("resumoDataFim").value;
+        if(!ini || !fim){ toast("Escolha a data inicial e a data final."); return ""; }
+        if(ini > fim){ toast("A data inicial não pode ser maior que a final."); return ""; }
+    }
+    if(ehFree()){
+        const S = window.PROFIT_SYNC;
+        if(!S || !S.logado || !S.logado()){
+            toast("No plano Free, entre com sua conta Google para gerar resumos (10 por mês).");
+            return "";
+        }
+        gerandoResumo = true;
+        const botao = $("gerarResumoBtn");
+        const rotulo = botao ? botao.textContent : "";
+        if(botao){ botao.disabled = true; botao.textContent = "⏳ Gerando…"; }
+        let r = null;
+        try{
+            r = await S.api("relatorio", { session: S.sessao(), chave: chaveResumoAtual() });
+        }catch(e){ r = null; }
+        finally{
+            gerandoResumo = false;
+            if(botao){ botao.disabled = false; botao.textContent = rotulo; }
+        }
+        if(!r){ toast("Sem internet. No plano Free o resumo precisa de conexão."); return ""; }
+        if(r.error === "unauthorized"){ if(S.sessaoExpirada) S.sessaoExpirada(); return ""; }
+        if(typeof r.usados === "number" && S.anotarRelatorios) S.anotarRelatorios(r.usados, r.plano);
+        if(r.error === "limite_relatorios"){ mostrarLimitePlano("relatorios"); return ""; }
+        if(!r.ok){ toast("Não foi possível gerar o resumo agora. Tente de novo."); return ""; }
+    }
+    return montarResumoNaTela();
+}
+
+function montarResumoNaTela(){
     let texto = "";
 
     if(modoResumoCompartilhamento === "dia"){
@@ -2589,9 +2702,10 @@ function gerarResumoCompartilhamento(){
 }
 
 async function copiarResumoCompartilhamento(){
+    if(ehFree()){ mostrarLimitePlano("copiar"); return; }   // v29.1: no Free copia à mão
     const texto =
         ultimoResumoCompartilhamento ||
-        gerarResumoCompartilhamento();
+        await gerarResumoCompartilhamento();
 
     if(!texto)
         return;
@@ -2614,9 +2728,10 @@ async function copiarResumoCompartilhamento(){
 }
 
 async function compartilharResumoCompartilhamento(){
+    if(ehFree()){ mostrarLimitePlano("compartilhar"); return; }   // v29.1
     const texto =
         ultimoResumoCompartilhamento ||
-        gerarResumoCompartilhamento();
+        await gerarResumoCompartilhamento();
 
     if(!texto)
         return;
@@ -2695,6 +2810,7 @@ if($("compartilharResumoBtn")){
 }
 
 atualizarModoResumoUI();
+atualizarResumoPlanoUI();
 
 
 /* =========================================================
