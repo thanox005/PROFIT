@@ -238,10 +238,12 @@
 
     // planos
     var cont = {};
-    us.forEach(function (u) { cont[u.plano] = (cont[u.plano] || 0) + 1; });
+    var vencidos = 0;
+    us.forEach(function (u) { cont[u.plano] = (cont[u.plano] || 0) + 1; if (u.vencido === true) vencidos++; });
     h += '<div class="adm-box"><div class="adm-box-t">Planos</div><div class="adm-chips">' +
       Object.keys(PLANOS).map(function (p) { return '<span class="adm-plano p-' + p + '">' + PLANOS[p] + ' <b>' + (cont[p] || 0) + '</b></span>'; }).join('') +
-      '</div><div class="adm-nota">O plano ainda não libera nem bloqueia nada no app. Ele fica pronto para a cobrança.</div></div>';
+      (vencidos ? '<span class="adm-plano p-free">Vencidos <b>' + vencidos + '</b></span>' : '') +
+      '</div><div class="adm-nota">Free: até 10 alimentos próprios (conferido no servidor). Pago vencido volta a Free sozinho e não perde nada. Validade em branco = não vence.</div></div>';
 
     // vencendo
     var venc = us.filter(function (u) { var d = diasValidade(u); return pago(u) && d !== null && d <= 7; });
@@ -290,7 +292,7 @@
     if (pago(u)) {
       var d = diasValidade(u);
       s += '<span class="adm-selo p-' + esc(u.plano) + '">' + esc(PLANOS[u.plano] || u.plano) + '</span>';
-      if (d !== null && d < 0) s += '<span class="adm-selo s-bloq">vencido</span>';
+      if (u.vencido === true || (d !== null && d < 0)) s += '<span class="adm-selo s-bloq">vencido · usa Free</span>';   // v29
       else if (d !== null && d <= 7) s += '<span class="adm-selo s-aviso">vence em ' + d + 'd</span>';
     }
     return s;

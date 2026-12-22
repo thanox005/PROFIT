@@ -205,7 +205,7 @@
   }
 
   /* ---------- Sincronização ---------- */
-  var timer = null, andando = false, repetir = false;
+  var timer = null, andando = false, repetir = false, avisoPlano = false;
 
   function agendar(ms, motivo) {
     if (!configOk() || !logado()) return;
@@ -217,12 +217,25 @@
     if (obj) { try { put('pfsync_baseidx', JSON.stringify(idxDe(obj))); } catch (e) { del('pfsync_baseidx'); } }
   }
 
+  /* v29: devolve true quando o servidor ajustou algo pelo plano (o app recarrega com a versão do servidor) */
   function enviar(obj, base) {
     return api('push', { session: get('pfsync_session'), data: obj, base: base }).then(function (r) {
       if (r.error === 'unauthorized') { sessaoExpirada(); throw new Error('unauthorized'); }
-      if (r.error === 'conflict') { repetir = true; return; }
+      if (r.error === 'conflict') { repetir = true; return false; }
       if (!r.ok) throw new Error(r.error || 'falha_envio');
+      if (r.ajustado && isObj(r.fixo)) {
+        Object.keys(r.fixo).forEach(function (k) {
+          if (!deveSincronizar(k)) return;
+          if (typeof r.fixo[k] === 'string') setOrig.call(LS, k, r.fixo[k]); else removeOrig.call(LS, k);
+        });
+        if (r.plano) guardarPlano(r);
+        var atual = snapshot();
+        marcar(r.updatedAt, hash(atual), atual);
+        avisoPlano = true;
+        return true;
+      }
       marcar(r.updatedAt, hash(obj), obj);
+      return false;
     });
   }
 
@@ -245,11 +258,11 @@
       var temLocal = Object.keys(local).length > 0;
 
       if (!pull.exists) {
-        if (temLocal) await enviar(local, 0); else marcar(0, hLocal, local);
+        if (temLocal) { if (await enviar(local, 0)) recarregar = true; } else marcar(0, hLocal, local);
       } else {
         var cloud = sanear(JSON.parse(pull.data));
         if (base !== null && Number(base) === Number(pull.updatedAt)) {
-          if (hLocal !== get('pfsync_hash')) await enviar(local, pull.updatedAt);
+          if (hLocal !== get('pfsync_hash')) { if (await enviar(local, pull.updatedAt)) recarregar = true; }
           else marcar(pull.updatedAt, hLocal, local);
         } else {
           var merged;
@@ -269,13 +282,17 @@
           }
           if (hash(merged) !== hLocal) { aplicarLocal(merged); recarregar = true; }
           local = snapshot();
-          if (hash(local) !== hash(cloud)) await enviar(local, pull.updatedAt);
+          if (hash(local) !== hash(cloud)) { if (await enviar(local, pull.updatedAt)) recarregar = true; }
           else marcar(pull.updatedAt, hash(local), local);
         }
       }
       put('pfsync_last', Date.now());
       setStatus();
-      if (recarregar) { aviso('Dados atualizados da nuvem. ☁️'); setTimeout(function () { location.reload(); }, 700); }
+      if (recarregar) {
+        var porPlano = avisoPlano; avisoPlano = false;
+        aviso(porPlano ? 'Plano Free: até ' + LIMITE_FREE + ' alimentos próprios. Os extras não foram salvos na nuvem.' : 'Dados atualizados da nuvem. ☁️');
+        setTimeout(function () { location.reload(); }, porPlano ? 2500 : 700);
+      }
     } catch (e) {
       if (!e || e.message !== 'unauthorized') {
         console.warn('PROFIT sync:', e);
@@ -331,6 +348,7 @@
       put('pfsync_exp', r.exp);
       put('pfsync_user', JSON.stringify(r.user || {}));
       put('pfsync_owner', email);
+      avisarPlano();
       del('pfsync_base'); del('pfsync_hash'); del('pfsync_baseidx');
       renderUI();
       await sincronizar('login');
@@ -351,19 +369,43 @@
     return so + ' · ' + nav + (app ? ' · app' : '');
   }
 
-  /* v27: quem entrou antes da v27 não tem o campo "admin"; pergunta uma vez ao servidor */
+  /* v29: plano que vale neste aparelho. Só serve para a tela: quem confere de verdade é o servidor. */
+  var LIMITE_FREE = 10;
+  var PLANOS_OK = ['free', 'pro', 'fundador', 'nutri'];
+  function hojeLocal() {
+    var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  function plano() {
+    var u = {}; try { u = JSON.parse(get('pfsync_user') || '{}'); } catch (e) {}
+    var p = logado() && PLANOS_OK.indexOf(u.plano) >= 0 ? u.plano : 'free';
+    var val = typeof u.validade === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(u.validade) ? u.validade : '';
+    var vencido = p !== 'free' && !!val && val < hojeLocal();
+    if (vencido) p = 'free';
+    return { plano: p, validade: val, vencido: vencido || u.vencido === true, limiteAlimentos: p === 'free' ? LIMITE_FREE : 0 };
+  }
+  function guardarPlano(r) {
+    var u = {}; try { u = JSON.parse(get('pfsync_user') || '{}'); } catch (e) {}
+    if (typeof r.admin === 'boolean') u.admin = r.admin;
+    u.plano = PLANOS_OK.indexOf(r.plano) >= 0 ? r.plano : 'free';
+    if ('validade' in r) u.validade = r.validade || '';
+    if ('vencido' in r) u.vencido = r.vencido === true;
+    if ('planoContratado' in r) u.planoContratado = r.planoContratado;
+    put('pfsync_user', JSON.stringify(u));
+    avisarPlano();
+  }
+  function avisarPlano() { try { document.dispatchEvent(new Event('profit:plano')); } catch (e) {} }
+
+  /* v27/v29: pergunta papel e plano ao servidor 1 vez por abertura do app
+     (plano mudado pelo admin ou vencido chega sem precisar sair e entrar) */
   var conferindoPapel = false;
   function conferirPapel() {
     if (!logado() || conferindoPapel) return;
-    var u = {}; try { u = JSON.parse(get('pfsync_user') || '{}'); } catch (e) {}
-    if (typeof u.admin === 'boolean') return;
-    try { if (sessionStorage.getItem('pfsync_papel') === '1') return; sessionStorage.setItem('pfsync_papel', '1'); } catch (e) {}  // 1 vez por sessão
+    try { if (sessionStorage.getItem('pfsync_papel') === '2') return; sessionStorage.setItem('pfsync_papel', '2'); } catch (e) {}  // 1 vez por sessão
     conferindoPapel = true;
     api('admin', { session: get('pfsync_session'), op: 'eu' }).then(function (r) {
       conferindoPapel = false;
       if (!r || !r.ok) return;
-      u.admin = r.admin === true; u.plano = r.plano || 'free';
-      put('pfsync_user', JSON.stringify(u));
+      guardarPlano(r);
       renderUI();
     }, function () { conferindoPapel = false; });
   }
@@ -475,6 +517,7 @@
     } else {
       on.style.display = 'none'; off.style.display = 'block';
       setAviso();
+      avisarPlano();   // v29: saiu da conta = Free neste aparelho
     }
   }
 
@@ -528,11 +571,13 @@
   window.PROFIT_SYNC = { sincronizar: sincronizar, logado: logado, precisaLogin: precisaLogin,
     // v27: usados pelo painel admin (o servidor confere a conta em todo pedido)
     api: api, sessao: function () { return get('pfsync_session'); }, sessaoExpirada: sessaoExpirada,
-    usuario: function () { try { return JSON.parse(get('pfsync_user') || '{}'); } catch (e) { return {}; } } };
+    usuario: function () { try { return JSON.parse(get('pfsync_user') || '{}'); } catch (e) { return {}; } },
+    plano: plano };   // v29
 
   ligarBotoes();
   ligarAbaPerfil();
   renderUI();
+  avisarPlano();   // v29: o app já carregou antes deste arquivo; atualiza o contador de alimentos
   if (logado()) setTimeout(function () { sincronizar('abrir'); }, 1200);
   else iniciarGoogle(0);
 })();

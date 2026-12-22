@@ -126,3 +126,20 @@ NOVIDADES v28 (auditoria de segurança)
 - LEIA-ME não mostra mais o e-mail do admin (este arquivo fica público no GitHub).
   Depois de colar o Code.gs: salvar, rodar configurarPlanilha() uma vez e criar NOVA
   VERSÃO da implantação. A URL não muda.
+
+NOVIDADES v29 (planos Free e Pro valendo)
+- Free: até 10 alimentos próprios. Pro, Fundador e Nutri: sem limite. Diário, água, metas
+  e Story continuam livres para todos.
+- Quem confere é o servidor (Code.gs v29). Mudar o plano no aparelho, importar backup,
+  sincronizar de outro aparelho ou mandar pedido direto não passa dos 10 no Free.
+  O que passar do limite não é salvo na nuvem; o resto dos dados é salvo normalmente.
+- Plano pago com validade vencida volta para Free sozinho (vale até 23:59 do dia,
+  horário de Brasília). Nada é apagado: quem tinha mais de 10 continua usando e editando,
+  só não cria novos. Validade em branco = não vence.
+- No app: botão "＋ Adicionar alimento (7/10)" no Free, aviso do limite com "Conhecer o Pro"
+  (ainda sem pagamento: quem muda o plano é o admin no painel). Backup com mais de 10
+  alimentos entra com 10 no Free (o arquivo do backup continua com todos).
+- Admin: selo "vencido · usa Free" e contagem de vencidos no painel.
+- Arquivos alterados: js/app.js, js/sync.js, js/admin.js, css/app.css, index.html, sw.js.
+  Depois de colar o Code.gs: salvar e criar NOVA VERSÃO da implantação (não precisa rodar
+  configurarPlanilha). A URL não muda.

@@ -54,7 +54,91 @@ let alimentosPersonalizados =
 
 function salvarAlimentosPersonalizados(){
     salvarJSONStorage("nutri_alimentos_personalizados",alimentosPersonalizados);
+    atualizarContadorAlimentos();
 }
+
+/* =========================================================
+   v29: LIMITE DO PLANO
+   A tela só avisa. Quem confere de verdade é o servidor:
+   mudar o plano no aparelho não libera nada na nuvem.
+========================================================= */
+const LIMITE_FREE_ALIMENTOS = 10;
+
+function planoAtual(){
+    try{
+        if(window.PROFIT_SYNC && typeof window.PROFIT_SYNC.plano === "function")
+            return window.PROFIT_SYNC.plano();
+    }catch(e){}
+    return { plano:"free", limiteAlimentos:LIMITE_FREE_ALIMENTOS, vencido:false };
+}
+
+function limiteAlimentosProprios(){
+    const l = Number(planoAtual().limiteAlimentos) || 0;
+    return l > 0 ? l : Infinity;
+}
+
+function podeCriarAlimento(){
+    if(!Array.isArray(alimentosPersonalizados)) alimentosPersonalizados = [];
+    return alimentosPersonalizados.length < limiteAlimentosProprios();
+}
+
+function atualizarContadorAlimentos(){
+    const b = $("abrirAdicionarAlimentoBtn");
+    if(!b) return;
+    const lim = limiteAlimentosProprios();
+    const qtd = Array.isArray(alimentosPersonalizados) ? alimentosPersonalizados.length : 0;
+    b.textContent = lim === Infinity
+        ? "＋ Adicionar alimento"
+        : "＋ Adicionar alimento (" + qtd + "/" + lim + ")";
+    b.classList.toggle("no-limite", lim !== Infinity && qtd >= lim);
+}
+
+function mostrarLimitePlano(){
+    let m = $("limitePlanoModal");
+    if(!m){
+        m = document.createElement("div");
+        m.id = "limitePlanoModal";
+        m.className = "modal-backdrop";
+        m.setAttribute("aria-hidden","true");
+        m.innerHTML =
+            '<div class="food-modal limite-plano" role="dialog" aria-modal="true" aria-labelledby="limitePlanoTitulo">' +
+            '<div class="modal-head"><div class="card-title" id="limitePlanoTitulo" style="margin:0;">⭐ Limite do plano Free</div>' +
+            '<button aria-label="Fechar" class="modal-close" data-fechar type="button">×</button></div>' +
+            '<div class="modal-sub" id="limitePlanoTexto"></div>' +
+            '<ul class="limite-plano-lista" id="limitePlanoPro" hidden>' +
+            '<li>🥗 Alimentos próprios sem limite</li>' +
+            '<li>☁️ Tudo sincronizado entre seus aparelhos</li>' +
+            '<li>💚 Seus dados continuam salvos se o plano vencer</li></ul>' +
+            '<div class="modal-actions">' +
+            '<button class="btn btn-light" data-fechar type="button">Entendi</button>' +
+            '<button class="btn btn-green" id="limitePlanoConhecer" type="button">⭐ Conhecer o Pro</button>' +
+            '</div></div>';
+        document.body.appendChild(m);
+        const fechar = () => { m.classList.remove("show"); m.setAttribute("aria-hidden","true"); };
+        m.addEventListener("click", e => { if(e.target === m || e.target.hasAttribute("data-fechar")) fechar(); });
+        m.querySelector("#limitePlanoConhecer").onclick = () => {
+            m.querySelector("#limitePlanoPro").hidden = false;
+            m.querySelector("#limitePlanoConhecer").hidden = true;
+        };
+    }
+    const p = planoAtual();
+    const qtd = alimentosPersonalizados.length;
+    $("limitePlanoTexto").textContent =
+        (p.vencido ? "Seu plano venceu e voltou para o Free. " : "") +
+        "No plano Free você cadastra até " + LIMITE_FREE_ALIMENTOS + " alimentos próprios (você tem " + qtd + "). " +
+        "Os que você já tem continuam salvos e podem ser editados. Com o PROFIT Pro não tem limite.";
+    m.querySelector("#limitePlanoPro").hidden = true;
+    m.querySelector("#limitePlanoConhecer").hidden = false;
+    m.classList.add("show");
+    m.setAttribute("aria-hidden","false");
+}
+
+function abrirNovoAlimento(){
+    if(!podeCriarAlimento()){ mostrarLimitePlano(); return; }
+    abrirModalAlimento();
+}
+
+document.addEventListener("profit:plano", () => atualizarContadorAlimentos());
 
 function listaCompletaAlimentos(){
     return alimentos.concat(alimentosPersonalizados);
@@ -2121,6 +2205,20 @@ window.exportarDados = exportarDados;
 const CHAVE_BACKUP_OK = /^(nutri_|profit_)[A-Za-z0-9_\-]{1,100}$/;
 const DATA_OK = /^\d{4}-\d{2}-\d{2}$/;
 const CHAVES_POR_DIA = ["nutri_historico","nutri_pesos","nutri_agua","profit_medidas_v31"];
+/* v29: corta a lista de alimentos próprios do backup no limite do plano */
+function limitarAlimentosDoBackup(dados, jaTinha){
+    const k = "nutri_alimentos_personalizados";
+    const lim = limiteAlimentosProprios();
+    if(lim === Infinity || !dados || typeof dados[k] !== "string") return 0;
+    let lista;
+    try{ lista = JSON.parse(dados[k]); }catch(e){ delete dados[k]; return 0; }
+    if(!Array.isArray(lista)){ delete dados[k]; return 0; }
+    const pode = Math.max(lim, Number(jaTinha) || 0);
+    if(lista.length <= pode) return 0;
+    dados[k] = JSON.stringify(lista.slice(0, pode));
+    return lista.length - pode;
+}
+
 function limparBackup(dados){
     const out = {};
     if(!dados || typeof dados !== "object" || Array.isArray(dados)) return out;
@@ -2198,6 +2296,10 @@ function importarDados(arquivo){
             );
 
             const dadosLimpos = limparBackup(backup.dados);
+
+            // v29: no Free o backup entra com no máximo 10 alimentos próprios
+            // (ou com os que já existiam, se eram mais). O arquivo de backup continua com todos.
+            const cortados = limitarAlimentosDoBackup(dadosLimpos, alimentosPersonalizados.length);
             Object.keys(dadosLimpos).forEach(chave => {
 
                 const valor = dadosLimpos[chave];
@@ -2212,7 +2314,9 @@ function importarDados(arquivo){
                 }
             });
 
-            toast("Dados importados! O PROFIT será atualizado.");
+            toast(cortados > 0
+                ? "Dados importados! Plano Free: " + cortados + " alimento(s) próprio(s) do backup ficaram de fora."
+                : "Dados importados! O PROFIT será atualizado.");
 
             setTimeout(
                 () => location.reload(),
@@ -2733,6 +2837,12 @@ function salvarNovoAlimento(){
 
     }
 
+    if(!podeCriarAlimento()){
+        fecharModalAlimento();
+        mostrarLimitePlano();
+        return;
+    }
+
     const novo = {
         id:"custom_" + Date.now() + "_" + Math.random().toString(36).slice(2,8),
         name:nome,
@@ -2754,7 +2864,8 @@ function salvarNovoAlimento(){
 }
 
 if($("abrirAdicionarAlimentoBtn")){
-    $("abrirAdicionarAlimentoBtn").onclick = abrirModalAlimento;
+    $("abrirAdicionarAlimentoBtn").onclick = abrirNovoAlimento;   // v29: confere o limite do plano
+    atualizarContadorAlimentos();
 }
 
 if($("fecharAlimentoModalBtn")){

@@ -1468,3 +1468,9 @@ div.adm-acesso{cursor:default}
 .adm-acoes .btn,.adm-full{width:100%;min-height:42px}
 .adm-warn{color:#fbbf24!important;border-color:#f59e0b66!important}
 .adm-vazio{text-align:center;color:var(--muted);font-size:12px;padding:24px 8px}
+
+/* v29: limite do plano Free */
+.btn-add-base.no-limite{opacity:.75;border-style:dashed}
+.limite-plano .modal-sub{line-height:1.45}
+.limite-plano-lista{margin:10px 0 4px;padding:0;list-style:none;display:grid;gap:6px;font-size:14px}
+.limite-plano-lista li{background:var(--soft);border:1px solid var(--border);border-radius:12px;padding:8px 10px}
