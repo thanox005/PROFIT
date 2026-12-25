@@ -1522,3 +1522,11 @@ body.light .fav-btn.on,html.light .fav-btn.on,html[data-theme="light"] .fav-btn.
 .add-food,.custom-badge{--green-text:#15803d}
 .level.active{color:#166534}
 .custom-food-delete,.remove,.nivel5-aviso{--danger-text:#b91c1c}
+
+/* v31 — contas paradas há 12 meses (painel admin) */
+.adm-12{display:flex;align-items:center;gap:12px;font-size:12.5px;line-height:1.5}
+.adm-12>b{font-size:30px;line-height:1}
+.adm-12-t{font-size:13px;font-weight:800;margin:12px 2px 8px}
+.adm-12-t b{color:var(--muted)}
+.adm-user-q{white-space:pre-line;max-width:112px}
+.adm-bk{font-size:12.5px;line-height:1.6}

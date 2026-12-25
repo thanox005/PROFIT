@@ -1,6 +1,6 @@
 /* PROFIT — Service Worker (offline).
    Ao publicar uma nova versão do app, aumente CACHE_VERSION (ex.: profit-v4). */
-const CACHE_VERSION = "profit-v30";
+const CACHE_VERSION = "profit-v32";
 const ARQUIVOS = [
   "./",
   "./index.html",
@@ -35,12 +35,16 @@ const ARQUIVOS = [
   "./icon-maskable-512.png"
 ];
 
+/* v32: abre sempre pelo que está guardado no celular, sem esperar a internet.
+   (Antes a página esperava a rede sem limite: com sinal fraco, ficava presa.)
+   A lista acima é guardada inteira de uma vez, então página e arquivos são sempre da mesma versão. */
+function guardarTudo(){
+  return caches.open(CACHE_VERSION)
+    .then(c => c.addAll(ARQUIVOS.map(u => new Request(u, {cache: "reload"}))));
+}
+
 self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_VERSION)
-      .then(cache => cache.addAll(ARQUIVOS))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil(guardarTudo().then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", event => {
@@ -53,47 +57,41 @@ self.addEventListener("activate", event => {
   );
 });
 
+/* Por trás, depois de abrir: se o index.html do site mudou, guarda tudo de novo para a próxima abertura.
+   Cobre também uma troca de arquivo em que o CACHE_VERSION não foi aumentado. */
+async function conferirNovidade(){
+  try{
+    await new Promise(r => setTimeout(r, 4000));
+    if(self.registration.installing || self.registration.waiting) return;
+    const resp = await fetch("./index.html", {cache: "no-cache"});
+    if(resp.status !== 200) return;
+    const guardado = await (await caches.open(CACHE_VERSION)).match("./index.html");
+    if(!guardado || (await guardado.text()) !== (await resp.text())) await guardarTudo();
+  }catch(e){ /* sem internet: fica para a próxima */ }
+}
+
+async function responder(req, ehApp){
+  const cache = await caches.open(CACHE_VERSION);
+  const guardado = await cache.match(ehApp ? "./index.html" : req, {ignoreSearch: true});
+  if(guardado) return guardado;
+  try{
+    return await fetch(req);
+  }catch(e){
+    const inicio = req.mode === "navigate" && await cache.match("./index.html");
+    if(inicio) return inicio;
+    throw e;
+  }
+}
+
 self.addEventListener("fetch", event => {
   const req = event.request;
   if(req.method !== "GET") return;
   const url = new URL(req.url);
   if(url.origin !== self.location.origin) return;
-
-  /* Páginas: tenta a rede (versão nova); sem internet, usa o cache. */
-  if(req.mode === "navigate"){
-    /* v25: só a página do app é guardada como index.html.
-       Privacidade e Excluir conta ficam com o próprio nome (antes sobrescreviam o app no cache). */
-    const ehApp = /\/(index\.html)?$/.test(url.pathname);
-    event.respondWith(
-      fetch(req)
-        .then(resp => {
-          if(resp && resp.status === 200){
-            const copia = resp.clone();
-            caches.open(CACHE_VERSION).then(c => c.put(ehApp ? "./index.html" : url.pathname, copia));
-          }
-          return resp;
-        })
-        .catch(() => (ehApp ? caches.match("./index.html")
-          : caches.match(req, {ignoreSearch: true}).then(r => r || caches.match("./index.html"))))
-    );
-    return;
-  }
-
-  /* Demais arquivos: usa o cache só se for a MESMA versão (mesmo ?v=).
-     Versão diferente vai buscar na rede; sem internet, usa o que tiver guardado.
-     (Antes o cache ignorava o ?v= e misturava arquivos velhos com a página nova.) */
-  event.respondWith(
-    caches.match(req).then(exato => {
-      if(exato) return exato;
-      return fetch(req).then(resp => {
-        if(resp && resp.status === 200){
-          const copia = resp.clone();
-          caches.open(CACHE_VERSION).then(c => c.put(req, copia));
-        }
-        return resp;
-      }).catch(() => caches.match(req, {ignoreSearch: true}));
-    })
-  );
+  /* Só a página do app abre como index.html; Privacidade, Termos e Excluir conta têm a própria. */
+  const ehApp = req.mode === "navigate" && url.pathname.replace(/index\.html$/, "") === new URL("./", self.location).pathname;
+  event.respondWith(responder(req, ehApp));
+  if(ehApp) event.waitUntil(conferirNovidade());
 });
 
 /* v25: tocar na notificação abre (ou traz para frente) o PROFIT. */

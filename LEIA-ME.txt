@@ -193,10 +193,42 @@ NOVIDADES v30 (alimentos favoritos e recentes)
 - Tocar em um atalho já abre com o último peso usado, ali mesmo. Falta só "Adicionar alimento".
 - Recentes: os 10 últimos alimentos diferentes do diário (também os de antes da v30).
 - Favoritos acompanham a conta em todos os aparelhos e entram no backup. Funcionam sem internet.
-- Livre em todos os planos. O Code.gs NÃO muda: continua o da v29.3.
+- Recentes são livres em todos os planos. Favoritos: na v32, 2 no Free e sem limite no Pro.
 - Corrigido: a pergunta de remover um alimento do diário mostrava "undefined" no lugar do nome.
 - Corrigido: no tema escuro, o nome do alimento, o "+", o "Todos" e o aviso do Nível 5 ficavam
   claros em fundo claro. A caixa de peso também não abre mais atrás do menu de baixo.
 - Privacidade: "alimentos favoritos" entrou na lista de dados.
 - Arquivos alterados desde a v29.3: index.html, sw.js, css/app.css, js/app.js,
   privacidade.html, LEIA-ME.txt.
+
+NOVIDADES v31 (contas paradas há 12 meses, só no painel admin)
+- Painel admin: cartão "Paradas há 12 meses" com o total e o botão "Ver a lista".
+- Usuários > filtro "Paradas 12 meses": quem passou do prazo da Política de Privacidade
+  (mais antigas primeiro), quem chega lá em até 30 dias e quem está sem data de uso.
+- Só mostra. Nenhuma conta é apagada sozinha; excluir continua sendo pelo detalhe da conta.
+- Conta o último acesso à nuvem; sem ele, vale o login e, por fim, a data do cadastro.
+- Corrigido: tocar num número do Painel agora limpa a busca antiga, que podia esconder contas.
+- Corrigido: o aviso "Sem conexão" some sozinho quando a lista volta a carregar.
+- O Code.gs NÃO muda: continua o da v29.3 / v30. Privacidade e Termos não mudaram.
+- Arquivos alterados desde a v30: index.html, sw.js, css/app.css, js/admin.js, LEIA-ME.txt.
+
+NOVIDADES v32 (abrir rápido com sinal fraco)
+- O app abre pelo que está guardado no celular, sem esperar a internet. Antes a abertura
+  esperava a rede sem limite e podia ficar presa com sinal fraco.
+- Todos os arquivos são guardados juntos já na instalação (antes, parte só na 2ª abertura).
+- A atualização baixa por trás. Se a pessoa já está usando o app, ele não recarrega no meio:
+  a versão nova aparece na próxima abertura.
+- A preparação para abrir sem internet não espera mais o botão do Google carregar.
+- Se o celular limpar os arquivos guardados, eles são baixados de novo sozinhos.
+- Continua valendo: a cada versão, aumente CACHE_VERSION no sw.js e o ?v= no index.html.
+- Favoritos: 2 no Free, sem limite no Pro (conferido no servidor). Quem volta do Pro para o Free
+  com mais de 2 não perde nenhum; só não marca outro enquanto tiver 2 ou mais.
+- Backup semanal da planilha (segunda, entre 4h e 5h), 8 últimas cópias na pasta "Backups PROFIT"
+  do seu Drive. No painel admin: data da última cópia e botão "Fazer cópia agora".
+- Privacidade, Termos e Excluir conta citam as cópias e o limite de favoritos.
+- O Code.gs MUDA. Ordem certa: cole o Codigo.gs v32, rode configurarPlanilha() e autorize,
+  e só depois publique a nova versão da implantação.
+- PARA RECUPERAR UM BACKUP: abra a cópia em "Backups PROFIT", copie o conteúdo das abas
+  "usuarios" e "dados" para a planilha principal. Contas excluídas depois da cópia voltam:
+  apague essas linhas de novo.
+- Esta é a única versão a publicar: já leva v29.3, v30 e v31.

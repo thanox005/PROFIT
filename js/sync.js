@@ -250,7 +250,7 @@
         if (r.plano) guardarPlano(r);
         var atual = snapshot();
         marcar(r.updatedAt, hash(atual), atual);
-        avisoPlano = true;
+        avisoPlano = Object.keys(r.fixo).indexOf('nutri_alimentos_personalizados') >= 0 ? 'alimentos' : 'favoritos';   // v32
         return true;
       }
       marcar(r.updatedAt, hash(obj), obj);
@@ -311,7 +311,8 @@
       setStatus();
       if (recarregar) {
         var porPlano = avisoPlano; avisoPlano = false;
-        aviso(porPlano ? 'Plano Free: até ' + LIMITE_FREE + ' alimentos próprios. Os extras não foram salvos na nuvem.' : 'Dados atualizados da nuvem. ☁️');
+        aviso(porPlano === 'favoritos' ? 'Plano Free: cabem 2 favoritos. Ficaram os que já estavam na nuvem.'
+          : porPlano ? 'Plano Free: até ' + LIMITE_FREE + ' alimentos próprios. Os extras não foram salvos na nuvem.' : 'Dados atualizados da nuvem. ☁️');
         setTimeout(function () { location.reload(); }, porPlano ? 2500 : 700);
       }
     } catch (e) {

@@ -63,6 +63,7 @@ function salvarAlimentosPersonalizados(){
    mudar o plano no aparelho não libera nada na nuvem.
 ========================================================= */
 const LIMITE_FREE_ALIMENTOS = 10;
+const LIMITE_FREE_FAVORITOS = 2;     // v32
 const LIMITE_FREE_RELATORIOS = 10;   // v29.1: resumos por mês (o servidor conta)
 
 function planoAtual(){
@@ -77,6 +78,8 @@ function limiteAlimentosProprios(){
     const l = Number(planoAtual().limiteAlimentos) || 0;
     return l > 0 ? l : Infinity;
 }
+
+function limiteFavoritos(){ return planoAtual().plano === "free" ? LIMITE_FREE_FAVORITOS : Infinity; }   // v32
 
 function podeCriarAlimento(){
     if(!Array.isArray(alimentosPersonalizados)) alimentosPersonalizados = [];
@@ -102,7 +105,8 @@ const TEXTOS_LIMITE = {
         texto:"No plano Free você copia o resumo à mão: toque e segure no texto da prévia, selecione tudo e copie. Com o PROFIT Pro é um toque só." },
     compartilhar: { titulo:"📲 Compartilhar é do Pro",
         texto:"No plano Free você copia o resumo à mão: toque e segure no texto da prévia, selecione tudo, copie e cole no WhatsApp. Com o PROFIT Pro o resumo vai direto." },
-    relatorios: { titulo:"📊 Limite de resumos do mês" }
+    relatorios: { titulo:"📊 Limite de resumos do mês" },
+    favoritos: { titulo:"⭐ Limite de favoritos" }
 };
 
 function mostrarLimitePlano(motivo){
@@ -133,6 +137,7 @@ function mostrarLimitePlano(motivo){
               '<div class="pro-preco-sub">Preço previsto para quando a assinatura chegar. No anual sai menos de R$ 7 por mês, com 7 dias grátis.</div>' +
               '<ul class="limite-plano-lista">' +
                 '<li>🥗 Alimentos próprios sem limite</li>' +
+                '<li>⭐ Alimentos favoritos sem limite</li>' +
                 '<li>📊 Resumos sem limite</li>' +
                 '<li>📋 Copiar e compartilhar o resumo com um toque</li>' +
                 '<li>💚 Seus dados continuam salvos se o plano vencer</li>' +
@@ -161,6 +166,11 @@ function mostrarLimitePlano(motivo){
     if(motivo === "alimentos")
         texto = "No plano Free você cadastra até " + LIMITE_FREE_ALIMENTOS + " alimentos próprios (você tem " + qtd + "). " +
             "Os que você já tem continuam salvos e podem ser editados. Com o PROFIT Pro não tem limite.";
+    if(motivo === "favoritos")
+        texto = "No plano Free você marca até " + LIMITE_FREE_FAVORITOS + " alimentos favoritos (você tem " + favoritos.length + "). " +
+            (favoritos.length > LIMITE_FREE_FAVORITOS
+                ? "Os que você já tem continuam salvos. Para marcar outro, deixe só 1 favorito. "
+                : "Para trocar, toque na ★ de um deles e marque o outro. ") + "Com o PROFIT Pro não tem limite.";
     if(motivo === "relatorios")
         texto = "No plano Free você gera até " + LIMITE_FREE_RELATORIOS + " resumos por mês (você usou " + relatoriosUsadosAgora() + "). " +
             "Abrir de novo um resumo que você já gerou neste mês não conta. No dia 1º libera de novo.";
@@ -188,7 +198,7 @@ function abrirNovoAlimento(){
     abrirModalAlimento();
 }
 
-document.addEventListener("profit:plano", () => { atualizarContadorAlimentos(); atualizarResumoPlanoUI(); });
+document.addEventListener("profit:plano", () => { atualizarContadorAlimentos(); atualizarResumoPlanoUI(); renderAtalhos(); });
 
 function listaCompletaAlimentos(){
     return alimentos.concat(alimentosPersonalizados);
@@ -802,6 +812,7 @@ function renderAlimentos(){
    Favoritos: lista de { id } em "nutri_alimentos_favoritos". Com id, a sincronização
    junta os dois aparelhos item por item (favorito tirado em um não volta pelo outro).
    Recentes: saem do próprio diário, então não gravam nada a mais.
+   v32: no Free são até 2 favoritos (o servidor confere). Recentes são livres.
 ========================================================= */
 
 const MAX_RECENTES = 10;
@@ -852,6 +863,12 @@ function ligarBotaoFavorito(div, item){
     botao.onclick = () => {
         const chave = botao.dataset.fav;
         const liga = !ehFavorito(chave);
+        if(liga && limiteFavoritos() !== Infinity){
+            /* favorito de alimento que não existe mais não ocupa vaga */
+            const existem = new Set(listaCompletaAlimentos().map(chaveAlimento));
+            favoritos = favoritos.filter(f => existem.has(f.id));
+            if(favoritos.length >= limiteFavoritos()){ mostrarLimitePlano("favoritos"); return; }
+        }
         if(!mudarFavorito(chave, liga)){
             toast("Não foi possível salvar o favorito neste aparelho.");
             return;
@@ -927,7 +944,9 @@ function renderAtalhos(){
         b.classList.toggle("active", ativa);
         b.setAttribute("aria-pressed", String(ativa));
     });
-    $("atalhoFavQtd").textContent = favs.length ? " (" + favs.length + ")" : "";
+    const limFav = limiteFavoritos();
+    $("atalhoFavQtd").textContent = limFav !== Infinity ? " (" + favs.length + "/" + limFav + ")"
+        : favs.length ? " (" + favs.length + ")" : "";
 
     const caixa = $("atalhosLista");
     const itens = aba === "favoritos" ? favs : recentes;
@@ -935,7 +954,7 @@ function renderAtalhos(){
 
     if(!itens.length){
         caixa.innerHTML = '<div class="atalho-vazio">' + (aba === "favoritos"
-            ? "Toque na ☆ de um alimento e ele fica aqui."
+            ? "Toque na ☆ de um alimento e ele fica aqui." + (limFav !== Infinity ? " No Free cabem " + limFav + "." : "")
             : "Os alimentos que você adicionar aparecem aqui.") + "</div>";
         return;
     }
@@ -2444,6 +2463,21 @@ window.exportarDados = exportarDados;
 const CHAVE_BACKUP_OK = /^(nutri_|profit_)[A-Za-z0-9_\-]{1,100}$/;
 const DATA_OK = /^\d{4}-\d{2}-\d{2}$/;
 const CHAVES_POR_DIA = ["nutri_historico","nutri_pesos","nutri_agua","profit_medidas_v31"];
+/* v32: favoritos do backup no Free: ficam os que já estavam marcados aqui; novos só até o limite */
+function limitarFavoritosDoBackup(dados, atuais){
+    const k = "nutri_alimentos_favoritos", lim = limiteFavoritos();
+    if(lim === Infinity || !dados || typeof dados[k] !== "string") return 0;
+    let lista;
+    try{ lista = JSON.parse(dados[k]); }catch(e){ delete dados[k]; return 0; }
+    if(!Array.isArray(lista)){ delete dados[k]; return 0; }
+    lista = lista.filter(f => f && typeof f.id === "string");
+    const tinha = f => atuais.some(a => a.id === f.id);
+    const mantidos = lista.filter(tinha), novos = lista.filter(f => !tinha(f));
+    const fica = mantidos.concat(novos.slice(0, Math.max(0, lim - mantidos.length)));
+    dados[k] = JSON.stringify(fica);
+    return lista.length - fica.length;
+}
+
 /* v29: corta a lista de alimentos próprios do backup no limite do plano */
 function limitarAlimentosDoBackup(dados, jaTinha){
     const k = "nutri_alimentos_personalizados";
@@ -2539,6 +2573,7 @@ function importarDados(arquivo){
             // v29: no Free o backup entra com no máximo 10 alimentos próprios
             // (ou com os que já existiam, se eram mais). O arquivo de backup continua com todos.
             const cortados = limitarAlimentosDoBackup(dadosLimpos, alimentosPersonalizados.length);
+            const favCortados = limitarFavoritosDoBackup(dadosLimpos, favoritos);   // v32
             Object.keys(dadosLimpos).forEach(chave => {
 
                 const valor = dadosLimpos[chave];
@@ -2553,8 +2588,9 @@ function importarDados(arquivo){
                 }
             });
 
-            toast(cortados > 0
-                ? "Dados importados! Plano Free: " + cortados + " alimento(s) próprio(s) do backup ficaram de fora."
+            toast(cortados > 0 || favCortados > 0
+                ? "Dados importados! Plano Free: ficaram de fora " + [cortados ? cortados + " alimento(s) próprio(s)" : "",
+                    favCortados ? favCortados + " favorito(s)" : ""].filter(Boolean).join(" e ") + " do backup."
                 : "Dados importados! O PROFIT será atualizado.");
 
             setTimeout(
@@ -3756,9 +3792,15 @@ agendarLembreteNotificacao();
 
 /* PROFIT 3.0 — Service Worker / PWA */
 if("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")){
-    window.addEventListener("load",() => {
+    /* v32: não depende só do "load", que espera o botão do Google e trava com sinal fraco. */
+    let swRegistrado = false;
+    const registrarSW = () => {
+        if(swRegistrado) return;
+        swRegistrado = true;
         navigator.serviceWorker.register("./sw.js").catch(() => {});
-    });
+    };
+    window.addEventListener("load", registrarSW);
+    setTimeout(registrarSW, 4000);
 }
 
 

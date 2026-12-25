@@ -53,6 +53,41 @@
   function ativoHoje(u) { return u.ultimoUso >= inicioHoje(); }
   function parado(u) { return !u.ultimoUso || u.ultimoUso < Date.now() - 7 * DIA; }
 
+  /* ---------- Paradas há 12 meses (v31) ----------
+     Prazo citado na Política de Privacidade (item 6). Aqui só mostra: nada é apagado sozinho. */
+  function limite12() {
+    var d = new Date(), dia = d.getDate();
+    d.setFullYear(d.getFullYear() - 1);
+    if (d.getDate() !== dia) d.setDate(0);          // 29/02 vira 28/02
+    return d.getTime();
+  }
+  /* último sinal de uso: acesso à nuvem, senão o login, senão o cadastro (0 = nenhuma data) */
+  function ultimoSinal(u) {
+    var t = Number(u.ultimoUso) || Number(u.ultimoLogin) || Number(u.criadoEm) || 0;
+    return t > 0 && t <= Date.now() + DIA ? t : 0;  // data no futuro = data errada
+  }
+  function situacao12(u) {
+    if (u.admin) return '';
+    var t = ultimoSinal(u), lim = limite12();
+    if (!t) return 'semdata';
+    if (t <= lim) return 'parada';
+    return t <= lim + 30 * DIA ? 'quase' : '';
+  }
+  function tempoParado(t) {
+    var a = new Date(t), b = new Date();
+    var m = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth();
+    var volta = new Date(a.getTime()); volta.setDate(1); volta.setMonth(a.getMonth() + m);
+    volta.setDate(Math.min(a.getDate(), new Date(volta.getFullYear(), volta.getMonth() + 1, 0).getDate()));
+    if (volta > b) m--;
+    var an = Math.floor(m / 12), me = m % 12;
+    return [an ? an + (an === 1 ? ' ano' : ' anos') : '', me ? me + (me === 1 ? ' mês' : ' meses') : ''].filter(Boolean).join(' e ');
+  }
+  function faltam12(t) {
+    var n = Math.max(1, Math.ceil((t - limite12()) / DIA));
+    return n === 1 ? 'falta 1 dia' : 'faltam ' + n + ' dias';
+  }
+  function contas(n) { return n + (n === 1 ? ' conta' : ' contas'); }
+
   /* ---------- Montagem ---------- */
   function montar() {
     if (q('admModal')) return;
@@ -82,13 +117,14 @@
     q('admAtualizar').onclick = function () { carregar(); };
     m.addEventListener('click', function (e) {
       if (e.target === m) { fechar(); return; }
-      var el = e.target.closest('[data-aba],[data-fu],[data-fa],[data-dias],[data-user],[data-acao],[data-voltar]');
+      var el = e.target.closest('[data-aba],[data-fu],[data-fa],[data-dias],[data-user],[data-acao],[data-voltar],[data-backup]');
       if (!el) return;
       if (el.dataset.aba) { aba = el.dataset.aba; detalhe = ''; pessoaA = ''; render(); }
       else if (el.dataset.fu) { filtroU = el.dataset.fu; render(); }
       else if (el.dataset.fa) { filtroA = el.dataset.fa; render(); }
       else if (el.dataset.dias) { diasA = Number(el.dataset.dias); render(); }
       else if (el.dataset.user) { detalhe = el.dataset.user; aba = 'usuarios'; render(); }
+      else if (el.dataset.backup) fazerBackup(el);
       else if (el.dataset.voltar) { detalhe = ''; render(); }
       else if (el.dataset.acao) acao(el.dataset.acao, el.dataset.alvo);
     });
@@ -123,6 +159,8 @@
       proibido: 'Esta conta não é a admin do PROFIT.',
       muitas_tentativas: 'Muitos pedidos seguidos. Espere 1 minuto.',
       nao_em_voce: 'Isso não pode ser feito na sua própria conta admin.',
+      backup_recente: 'Você acabou de pedir uma cópia. Espere 5 minutos.',
+      backup_falhou: 'A cópia falhou. No Apps Script, rode configurarPlanilha e autorize o Drive.',
       nao_encontrado: 'Essa conta não existe mais. Atualize a lista.',
       plano_invalido: 'Plano inválido.', validade_invalida: 'Data de validade inválida.', origem_invalida: 'Origem inválida.',
       acao_invalida: 'O servidor ainda não tem o modo admin. Publique o Codigo.gs v27 (nova versão da implantação).'
@@ -144,6 +182,7 @@
       ocupado = false;
       if (!r.ok) { msg(erroTexto(r.error), 'erro'); q('admSub').textContent = 'Sem dados'; return; }
       dados = r;
+      if (/ erro/.test(q('admMsg').className)) msg('');                       // v31: a internet voltou, some o aviso vermelho
       q('admSub').textContent = 'Atualizado às ' + hora(Date.now()) + ' • ' + r.usuarios.length + ' contas';
       if (detalhe && !achar(detalhe)) detalhe = '';
       render();
@@ -155,6 +194,16 @@
     });
   }
   function achar(chave) { return dados && dados.usuarios.filter(function (u) { return u.chave === chave; })[0]; }
+
+  function fazerBackup(b) {
+    b.disabled = true;
+    msg('Copiando a planilha… pode levar até 1 minuto.');
+    pedir({ op: 'backup' }).then(function (r) {
+      b.disabled = false;
+      if (!r.ok) { msg(erroTexto(r.error), 'erro'); return; }
+      dados.backup = r.backup; render(); msg('Cópia feita na pasta "Backups PROFIT".', 'ok');
+    }, function (e) { b.disabled = false; if (!e || e.message !== 'sessao') msg('Sem resposta do servidor. Atualize para ver se a cópia foi feita.', 'erro'); });
+  }
 
   function acao(tipo, alvo) {
     var u = achar(alvo);
@@ -198,7 +247,11 @@
     if (aba === 'painel') body.innerHTML = telaPainel();
     else if (aba === 'usuarios') {
       if (detalhe && achar(detalhe)) body.innerHTML = telaDetalhe(achar(detalhe));
-      else { body.innerHTML = telaUsuarios(); renderLista(); }
+      else {
+        body.innerHTML = telaUsuarios(); renderLista();
+        var fila = body.querySelector('.adm-filtros'), on = fila && fila.querySelector('.on');
+        if (on) fila.scrollLeft = on.offsetLeft - fila.offsetLeft - 40;       // v31: filtro escolhido sempre à vista
+      }
     } else { body.innerHTML = telaAcessosTopo(); renderAcessos(); }
   }
 
@@ -217,6 +270,17 @@
       tile(novos, 'Novas (7 dias)', 'c-roxo', 'novos') + tile(parados, 'Paradas 7+ dias', 'c-amarelo', 'parados') +
       tile(pagos, 'Planos pagos', 'c-ouro', 'pagos') + tile(bloq, 'Bloqueadas', 'c-vermelho', 'bloqueados') +
       '</div>';
+
+    // v31: prazo de 12 meses da política de privacidade
+    var n12 = us.filter(function (u) { return situacao12(u) === 'parada'; }).length;
+    var quase = us.filter(function (u) { return situacao12(u) === 'quase'; }).length;
+    var semData = us.filter(function (u) { return situacao12(u) === 'semdata'; }).length;
+    h += '<div class="adm-box' + (n12 ? ' alerta' : '') + '"><div class="adm-box-t">🗓️ Paradas há 12 meses</div>' +
+      '<div class="adm-12"><b>' + n12 + '</b><span>' +
+        (n12 ? (n12 === 1 ? 'conta passou' : 'contas passaram') + ' do prazo da política' : 'Nenhuma conta passou do prazo da política') +
+        (quase ? '<br>⏳ ' + contas(quase) + (quase === 1 ? ' chega' : ' chegam') + ' lá em até 30 dias' : '') +
+        (semData ? '<br>❔ ' + contas(semData) + ' sem data de uso' : '') + '</span></div>' +
+      '<button type="button" class="adm-link" data-aba="usuarios" data-fu-pos="ano">Ver a lista →</button></div>';
 
     // entradas por dia (7 dias)
     var dias = [], max = 1;
@@ -243,13 +307,25 @@
     h += '<div class="adm-box"><div class="adm-box-t">Planos</div><div class="adm-chips">' +
       Object.keys(PLANOS).map(function (p) { return '<span class="adm-plano p-' + p + '">' + PLANOS[p] + ' <b>' + (cont[p] || 0) + '</b></span>'; }).join('') +
       (vencidos ? '<span class="adm-plano p-free">Vencidos <b>' + vencidos + '</b></span>' : '') +
-      '</div><div class="adm-nota">Free: até 10 alimentos próprios (conferido no servidor). Pago vencido volta a Free sozinho e não perde nada. Validade em branco = não vence.</div></div>';
+      '</div><div class="adm-nota">Free: até 10 alimentos próprios e 2 favoritos (conferido no servidor). Pago vencido volta a Free sozinho e não perde nada. Validade em branco = não vence.</div></div>';
 
     // vencendo
     var venc = us.filter(function (u) { var d = diasValidade(u); return pago(u) && d !== null && d <= 7; });
     if (venc.length) {
       h += '<div class="adm-box alerta"><div class="adm-box-t">⏰ Planos vencendo ou vencidos</div>' +
         venc.map(function (u) { return linhaUsuario(u); }).join('') + '</div>';
+    }
+
+    // v32: backup semanal da planilha
+    var bk = dados.backup;
+    if (bk) {
+      var velho = !bk.ultimo || bk.ultimo < Date.now() - 9 * DIA, falhou = bk.falha > bk.ultimo;
+      h += '<div class="adm-box' + (!bk.ativo || velho || falhou ? ' alerta' : '') + '"><div class="adm-box-t">💾 Backup semanal da planilha</div>' +
+        '<div class="adm-bk">' + (bk.ativo ? '✅ Ligado: toda segunda, de madrugada' : '⚠️ Desligado: rode <b>configurarPlanilha</b> no Apps Script') +
+        '<br>Última cópia: <b>' + (bk.ultimo ? esc(dataHora(bk.ultimo)) : 'nenhuma ainda') + '</b>' +
+        (falhou ? '<br>❌ A última tentativa falhou (' + esc(dataHora(bk.falha)) + ')' : '') +
+        '</div><button type="button" class="btn btn-light adm-full" data-backup="1" style="margin-top:10px">Fazer cópia agora</button>' +
+        '<div class="adm-nota">Ficam as 8 últimas cópias na pasta "Backups PROFIT" do seu Google Drive. Não compartilhe essa pasta: ela tem dados dos usuários.</div></div>';
     }
 
     // últimos acessos
@@ -260,7 +336,7 @@
   }
 
   function telaUsuarios() {
-    var f = [['todos', 'Todas'], ['hoje', 'Ativas hoje'], ['novos', 'Novas'], ['parados', 'Paradas'], ['pagos', 'Pagos'], ['bloqueados', 'Bloqueadas']];
+    var f = [['todos', 'Todas'], ['hoje', 'Ativas hoje'], ['novos', 'Novas'], ['parados', 'Paradas 7+ dias'], ['ano', 'Paradas 12 meses'], ['pagos', 'Pagos'], ['bloqueados', 'Bloqueadas']];
     return '<input type="search" class="adm-busca" id="admBuscaU" placeholder="🔎 Buscar por nome ou email" value="' + esc(buscaU) + '">' +
       '<div class="adm-filtros">' + f.map(function (x) {
         return '<button type="button" data-fu="' + x[0] + '" class="' + (filtroU === x[0] ? 'on' : '') + '">' + x[1] + '</button>';
@@ -273,6 +349,7 @@
     var b = buscaU.trim().toLowerCase();
     var lista = dados.usuarios.filter(function (u) {
       if (b && (u.nome + ' ' + u.email).toLowerCase().indexOf(b) < 0) return false;
+      if (filtroU === 'ano') return !!situacao12(u);
       if (filtroU === 'hoje') return ativoHoje(u);
       if (filtroU === 'novos') return novo(u);
       if (filtroU === 'parados') return parado(u);
@@ -280,8 +357,27 @@
       if (filtroU === 'bloqueados') return u.status === 'bloqueado';
       return true;
     }).sort(function (a, c) { return (c.ultimoUso || 0) - (a.ultimoUso || 0); });
+    if (filtroU === 'ano') { el.innerHTML = lista12(lista); return; }
     el.innerHTML = '<div class="adm-conta">' + lista.length + ' conta' + (lista.length === 1 ? '' : 's') + '</div>' +
-      (lista.map(linhaUsuario).join('') || '<div class="adm-vazio">Ninguém aqui.</div>');
+      (lista.map(function (u) { return linhaUsuario(u); }).join('') || '<div class="adm-vazio">Ninguém aqui.</div>');
+  }
+
+  /* v31: quem passou dos 12 meses, quem está chegando e quem não tem data (mais antigas primeiro) */
+  function lista12(lista) {
+    lista.sort(function (a, c) { return ultimoSinal(a) - ultimoSinal(c); });
+    var so = function (s) { return lista.filter(function (u) { return situacao12(u) === s; }); };
+    var parte = function (tit, us, direita) {
+      return '<div class="adm-12-t">' + tit + ' <b>' + us.length + '</b></div>' +
+        us.map(function (u) { return linhaUsuario(u, direita(u)); }).join('');
+    };
+    var data = function (u) { return new Date(ultimoSinal(u)).toLocaleDateString('pt-BR'); };
+    var par = so('parada'), qua = so('quase'), sem = so('semdata');
+    var h = parte('🗓️ Sem uso há 12 meses ou mais', par, function (u) { return 'há ' + tempoParado(ultimoSinal(u)) + '\ndesde ' + data(u); });
+    if (!par.length) h += '<div class="adm-vazio">' + (buscaU.trim() ? 'Ninguém com esse nome passou do prazo.' : '✅ Nenhuma conta passou dos 12 meses.') + '</div>';
+    if (qua.length) h += parte('⏳ Chegam lá em até 30 dias', qua, function (u) { return faltam12(ultimoSinal(u)) + '\núltimo uso ' + data(u); });
+    if (sem.length) h += parte('❔ Sem data de uso', sem, function () { return 'confira antes de decidir'; });
+    return h + '<div class="adm-nota">Conta o último acesso à nuvem: login ou app aberto com a conta conectada. Quem usa o PROFIT só no aparelho, ' +
+      'sem entrar na conta, também pode aparecer aqui. A política diz que essas contas <b>podem</b> ser excluídas. Nada é apagado sozinho.</div>';
   }
 
   function selos(u) {
@@ -298,13 +394,13 @@
     return s;
   }
 
-  function linhaUsuario(u) {
+  function linhaUsuario(u, direita) {
     var on = ativoHoje(u) ? ' on' : parado(u) ? ' off' : '';
     return '<button type="button" class="adm-user" data-user="' + esc(u.chave) + '">' +
       '<span class="adm-av' + on + '">' + esc(inicial(u)) + '</span>' +
       '<span class="adm-user-txt"><b>' + esc(u.nome || 'Sem nome') + '</b><small>' + esc(u.email) + '</small>' +
       '<span class="adm-selos">' + selos(u) + '</span></span>' +
-      '<span class="adm-user-q">' + esc(quando(u.ultimoUso)) + '</span></button>';
+      '<span class="adm-user-q">' + esc(typeof direita === 'string' ? direita : quando(u.ultimoUso)) + '</span></button>';
   }
 
   function telaDetalhe(u) {
@@ -314,7 +410,7 @@
     };
     var info = [
       ['Cadastro', dataHora(u.criadoEm)], ['Último login', dataHora(u.ultimoLogin)],
-      ['Último uso', quando(u.ultimoUso)], ['Aparelho', u.aparelho || '—'],
+      ['Último uso', quando(u.ultimoUso) + (situacao12(u) === 'parada' ? ' · parada há ' + tempoParado(ultimoSinal(u)) : '')], ['Aparelho', u.aparelho || '—'],
       ['Sessões abertas', String(u.sessoes || 0)], ['Status', u.status === 'bloqueado' ? '🔒 Bloqueada' : '✅ Ativa'],
       // v29.3: aceite dos termos (versão, data/hora do servidor e como aceitou)
       ['Aceite dos termos', u.aceite ? ('v' + u.aceite.versao + ' · ' + dataHora(u.aceite.em) + (u.aceite.saude ? ' · com saúde' : '') + ' · ' + (u.aceite.como === 'caixinha_login' ? 'caixinha no login' : 'caixinha de atualização')) : '⚠️ ainda não aceitou']
@@ -391,7 +487,7 @@
   /* Atalhos dos números do painel para a lista filtrada */
   document.addEventListener('click', function (e) {
     var t = e.target.closest && e.target.closest('[data-fu-pos]');
-    if (t) { filtroU = t.getAttribute('data-fu-pos'); }
+    if (t) { filtroU = t.getAttribute('data-fu-pos'); buscaU = ''; }   // v31: busca antiga não esconde contas
   }, true);
 
   var btn = q('adminAbrirBtn');
