@@ -34,7 +34,7 @@
     var avisos = [];
     var min = d.sexo === 'f' ? 1200 : 1500;
     if (kcal < min) {
-      avisos.push('Calorias abaixo do mínimo seguro (' + fmt(min) + ' kcal). Ajustamos para o mínimo; revise o prazo.');
+      avisos.push('Calorias abaixo do mínimo usado pelo PROFIT (' + fmt(min) + ' kcal). Ajustamos para o mínimo; revise o prazo.');
       kcal = min;
     }
 

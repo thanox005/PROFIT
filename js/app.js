@@ -130,14 +130,14 @@ function mostrarLimitePlano(motivo){
               '<div class="modal-head"><div class="card-title" style="margin:0;">⭐ PROFIT Pro</div>' +
               '<button aria-label="Fechar" class="modal-close" data-fechar type="button">×</button></div>' +
               '<div class="pro-preco"><b>R$ 12,90</b>/mês <span>ou</span> <b>R$ 79,90</b>/ano</div>' +
-              '<div class="pro-preco-sub">No anual sai menos de R$ 7 por mês, com 7 dias grátis.</div>' +
+              '<div class="pro-preco-sub">Preço previsto para quando a assinatura chegar. No anual sai menos de R$ 7 por mês, com 7 dias grátis.</div>' +
               '<ul class="limite-plano-lista">' +
                 '<li>🥗 Alimentos próprios sem limite</li>' +
                 '<li>📊 Resumos sem limite</li>' +
                 '<li>📋 Copiar e compartilhar o resumo com um toque</li>' +
                 '<li>💚 Seus dados continuam salvos se o plano vencer</li>' +
               '</ul>' +
-              '<div class="pro-breve">A assinatura pelo app chega em breve. Até lá, tudo o que você já tem continua salvo.</div>' +
+              '<div class="pro-breve">A assinatura ainda não está à venda: chega em breve pela Google Play. Quando chegar, ela renova sozinha no fim de cada período e você cancela quando quiser na Google Play. Até lá, tudo o que você já tem continua salvo.</div>' +
               '<div class="modal-actions">' +
                 '<button class="btn btn-light" id="limitePlanoVoltar" type="button">← Voltar</button>' +
                 '<button class="btn btn-green" data-fechar type="button">Entendi</button>' +
@@ -700,7 +700,11 @@ function renderAlimentos(){
         div.className =
             "food appear";
 
+        const chaveFav = chaveAlimento(item);
+
         div.innerHTML = `
+
+            ${botaoFavoritoHtml(chaveFav)}
 
             <div class="food-info">
 
@@ -743,6 +747,8 @@ function renderAlimentos(){
             .onclick =
             () => selecionar(item);
 
+        ligarBotaoFavorito(div, item);
+
         const apagarPersonalizado =
             div.querySelector(".custom-food-delete");
 
@@ -767,7 +773,9 @@ function renderAlimentos(){
                 );
 
                 salvarAlimentosPersonalizados();
+                if(ehFavorito(chaveFav)) mudarFavorito(chaveFav, false);
                 renderAlimentos();
+                renderAtalhos();
                 toast("Alimento personalizado removido.");
             };
         }
@@ -787,6 +795,178 @@ function renderAlimentos(){
     });
 
 }
+
+
+/* =========================================================
+   FAVORITOS E RECENTES (v30)
+   Favoritos: lista de { id } em "nutri_alimentos_favoritos". Com id, a sincronização
+   junta os dois aparelhos item por item (favorito tirado em um não volta pelo outro).
+   Recentes: saem do próprio diário, então não gravam nada a mais.
+========================================================= */
+
+const MAX_RECENTES = 10;
+const CHAVE_ABA_ATALHO = "pfatalho_aba";   /* só deste aparelho: não vai para a nuvem */
+
+let favoritos = lerJSONStorage("nutri_alimentos_favoritos",[]);
+if(!Array.isArray(favoritos)) favoritos = [];
+favoritos = favoritos.filter(f => f && typeof f === "object" && typeof f.id === "string");
+
+/* Alguns nomes se repetem na base com valores diferentes: o 2º ganha "#2". */
+const chavesDaBase = new Map();
+(function(){
+    const vezes = {};
+    alimentos.forEach(a => {
+        const n = normalizar(a.name);
+        vezes[n] = (vezes[n] || 0) + 1;
+        chavesDaBase.set(a, "b:" + n + (vezes[n] > 1 ? "#" + vezes[n] : ""));
+    });
+})();
+
+function chaveAlimento(item){
+    return chavesDaBase.get(item) || "c:" + (item.id || normalizar(item.name));
+}
+
+function ehFavorito(chave){
+    return favoritos.some(f => f.id === chave);
+}
+
+function mudarFavorito(chave, liga){
+    const antes = favoritos;
+    favoritos = favoritos.filter(f => f.id !== chave);
+    if(liga) favoritos.push({ id:chave });
+    if(!salvarJSONStorage("nutri_alimentos_favoritos", favoritos)){
+        favoritos = antes;
+        return false;
+    }
+    return true;
+}
+
+function botaoFavoritoHtml(chave){
+    const sim = ehFavorito(chave);
+    return '<button class="fav-btn' + (sim ? " on" : "") + '" type="button" data-fav="' + escHtml(chave) +
+        '" aria-pressed="' + sim + '" aria-label="Favorito" title="Favorito">' + (sim ? "★" : "☆") + '</button>';
+}
+
+function ligarBotaoFavorito(div, item){
+    const botao = div.querySelector(".fav-btn");
+    botao.onclick = () => {
+        const chave = botao.dataset.fav;
+        const liga = !ehFavorito(chave);
+        if(!mudarFavorito(chave, liga)){
+            toast("Não foi possível salvar o favorito neste aparelho.");
+            return;
+        }
+        /* muda só as estrelas: a lista não pula nem perde a rolagem */
+        document.querySelectorAll(".fav-btn").forEach(b => {
+            if(b.dataset.fav !== chave) return;
+            b.classList.toggle("on", liga);
+            b.textContent = liga ? "★" : "☆";
+            b.setAttribute("aria-pressed", String(liga));
+        });
+        renderAtalhos();
+        toast(liga ? item.name + " nos favoritos ⭐" : item.name + " saiu dos favoritos.");
+    };
+}
+
+/* Último uso de cada alimento do diário: Map(chave -> { item, gramas, quando }) */
+function ultimosUsos(){
+    const porNome = new Map();
+    listaCompletaAlimentos().forEach(a => {
+        const n = normalizar(a.name);
+        if(porNome.has(n)) porNome.get(n).push(a); else porNome.set(n, [a]);
+    });
+    const usos = new Map();
+    Object.keys(historico || {}).forEach(dia => {
+        if(!Array.isArray(historico[dia])) return;
+        historico[dia].forEach(reg => {
+            if(!reg || !reg.alimento) return;
+            const iguais = porNome.get(normalizar(reg.alimento));
+            if(!iguais) return;                       /* alimento próprio que já foi apagado */
+            const gramas = Number(reg.gramas);
+            const por100 = Number(reg.kcal) / gramas * 100;
+            const item = iguais.length === 1 || !Number.isFinite(por100) ? iguais[0]
+                : iguais.reduce((x,y) => Math.abs(y.kcal - por100) < Math.abs(x.kcal - por100) ? y : x);
+            const hora = Number(reg.id);              /* o id é a hora em que foi adicionado */
+            const quando = hora > 1e12 ? hora : (Date.parse(dia) || 0);
+            const chave = chaveAlimento(item);
+            const antes = usos.get(chave);
+            if(antes && antes.quando >= quando) return;
+            usos.set(chave, { item, quando, gramas:gramas > 0 ? Math.round(gramas * 10) / 10 : 100 });
+        });
+    });
+    return usos;
+}
+
+let abaAtalho = null;
+try{ abaAtalho = localStorage.getItem(CHAVE_ABA_ATALHO); }catch(e){}
+
+/* Enquanto a pessoa procura, os atalhos saem da frente. */
+function mostrarAtalhos(){
+    $("atalhosCard").style.display = $("busca").value.trim() ? "none" : "";
+}
+
+function renderAtalhos(){
+
+    const usos = ultimosUsos();
+
+    const favs = listaCompletaAlimentos()
+        .filter(a => ehFavorito(chaveAlimento(a)))
+        .sort((a,b) => a.name.localeCompare(b.name,"pt-BR"));
+
+    const recentes = [...usos.values()]
+        .sort((a,b) => b.quando - a.quando)
+        .slice(0, MAX_RECENTES)
+        .map(u => u.item);
+
+    const aba = abaAtalho === "favoritos" || abaAtalho === "recentes"
+        ? abaAtalho
+        : (favs.length || !recentes.length ? "favoritos" : "recentes");
+
+    $("atalhosCard").querySelectorAll("[data-atalho]").forEach(b => {
+        const ativa = b.dataset.atalho === aba;
+        b.classList.toggle("active", ativa);
+        b.setAttribute("aria-pressed", String(ativa));
+    });
+    $("atalhoFavQtd").textContent = favs.length ? " (" + favs.length + ")" : "";
+
+    const caixa = $("atalhosLista");
+    const itens = aba === "favoritos" ? favs : recentes;
+    caixa.innerHTML = "";
+
+    if(!itens.length){
+        caixa.innerHTML = '<div class="atalho-vazio">' + (aba === "favoritos"
+            ? "Toque na ☆ de um alimento e ele fica aqui."
+            : "Os alimentos que você adicionar aparecem aqui.") + "</div>";
+        return;
+    }
+
+    itens.forEach(item => {
+        const chave = chaveAlimento(item);
+        const uso = usos.get(chave);
+        const gramas = uso ? uso.gramas : 100;
+        const div = document.createElement("div");
+        div.className = "food";
+        div.innerHTML = botaoFavoritoHtml(chave) + `
+            <button class="atalho-info" type="button">
+                <span class="food-name">${escHtml(item.name)}</span>
+                <span class="food-meta">${numero(gramas)}g${uso ? " da última vez" : ""} • <span class="food-cal">${numero(item.kcal * gramas / 100)} kcal</span></span>
+            </button>
+            <button class="add-food" title="Adicionar" aria-label="Adicionar" type="button">+</button>`;
+        ligarBotaoFavorito(div, item);
+        div.querySelector(".atalho-info").onclick =
+        div.querySelector(".add-food").onclick = () => selecionar(item, { gramas });
+        caixa.appendChild(div);
+    });
+
+}
+
+document.querySelectorAll("#atalhosCard [data-atalho]").forEach(b => {
+    b.onclick = () => {
+        abaAtalho = b.dataset.atalho;
+        try{ localStorage.setItem(CHAVE_ABA_ATALHO, abaAtalho); }catch(e){}
+        renderAtalhos();
+    };
+});
 
 
 /* =========================================================
@@ -853,10 +1033,14 @@ function atualizarPreviaCalorias(){
 
 $("gramas").addEventListener("input", atualizarPreviaCalorias);
 
-function selecionar(item){
+/* v30: "atalho" = { gramas } quando veio de Favoritos/Recentes. Nesse caso a caixa abre
+   logo abaixo dos atalhos, com o último peso usado e sem abrir o teclado. */
+function selecionar(item, atalho){
 
     selecionado =
         item;
+
+    $(atalho ? "atalhosCard" : "foodList").after($("selected"));
 
     $("selected")
         .style.display =
@@ -878,11 +1062,11 @@ function selecionar(item){
         "g gordura / 100g";
 
     $("gramas").value =
-        100;
+        atalho ? atalho.gramas : 100;
 
     atualizarPreviaCalorias();
 
-    $("gramas").focus();
+    if(!atalho) $("gramas").focus();
 
     $("selected")
         .scrollIntoView({
@@ -1015,7 +1199,7 @@ function remover(id){
 
     const confirmar = confirm(
         "Deseja realmente remover \"" +
-        item.nome +
+        item.alimento +
         "\" deste dia?\n\nEssa ação não poderá ser desfeita."
     );
 
@@ -1918,6 +2102,8 @@ function atualizarTudo(){
 
     renderAlimentos();
 
+    renderAtalhos();
+
     renderDiario();
 
     atualizarResumo();
@@ -2031,7 +2217,10 @@ if($("salvarMetaKcalBtn")) $("salvarMetaKcalBtn").onclick = () => {
 
 $("busca").addEventListener(
     "input",
-    renderAlimentos
+    () => {
+        renderAlimentos();
+        mostrarAtalhos();
+    }
 );
 
 
@@ -2946,6 +3135,7 @@ function salvarNovoAlimento(){
             limparFormularioNovoAlimento();
             fecharModalAlimento();
             renderAlimentos();
+            renderAtalhos();
             toast("Alimento atualizado! ✅");
             return;
 

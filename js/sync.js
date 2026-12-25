@@ -218,10 +218,29 @@
   }
 
   /* v29: devolve true quando o servidor ajustou algo pelo plano (o app recarrega com a versão do servidor) */
+  /* v29.3: o servidor só guarda na nuvem com o aceite dos termos + dados de saúde */
+  var tentouAceite = false;
+  var motivoAtual = '';
+  async function garantirAceite() {
+    var T = window.PROFIT_TERMOS;
+    if (!T || tentouAceite) return false;
+    tentouAceite = true;
+    var ok = await T.pedir({ saude: true, como: 'caixinha_atualizacao', auto: motivoAtual !== 'manual' });
+    if (!ok) return false;
+    try {
+      var r = await api('aceite', { session: get('pfsync_session'), aceite: T.pacote('caixinha_atualizacao'), aparelho: aparelho() });
+      return !!(r && r.ok);
+    } catch (e) { tentouAceite = false; return false; }
+  }
+
   function enviar(obj, base) {
-    return api('push', { session: get('pfsync_session'), data: obj, base: base }).then(function (r) {
+    return api('push', { session: get('pfsync_session'), data: obj, base: base }).then(async function (r) {
       if (r.error === 'unauthorized') { sessaoExpirada(); throw new Error('unauthorized'); }
       if (r.error === 'conflict') { repetir = true; return false; }
+      if (r.error === 'aceite_necessario') {
+        if (await garantirAceite()) { repetir = true; return false; }
+        throw new Error('aceite');
+      }
       if (!r.ok) throw new Error(r.error || 'falha_envio');
       if (r.ajustado && isObj(r.fixo)) {
         Object.keys(r.fixo).forEach(function (k) {
@@ -241,6 +260,8 @@
 
   async function sincronizar(motivo) {
     if (!configOk() || !logado()) return;
+    if (motivo === 'manual') tentouAceite = false;   // v29.3: "Sincronizar agora" pergunta a autorização de novo
+    motivoAtual = motivo || '';
     if (andando) { repetir = true; return; }
     if (motivo === 'auto' && get('pfsync_base') !== null && hash(snapshot()) === get('pfsync_hash')) return;
 
@@ -294,7 +315,9 @@
         setTimeout(function () { location.reload(); }, porPlano ? 2500 : 700);
       }
     } catch (e) {
-      if (!e || e.message !== 'unauthorized') {
+      if (e && e.message === 'aceite') {
+        setStatus('☁️ Nuvem pausada: falta autorizar os dados de saúde. Seus dados continuam neste aparelho.');
+      } else if (!e || e.message !== 'unauthorized') {
         console.warn('PROFIT sync:', e);
         setStatus('Sem conexão ou falha ao sincronizar. Seus dados continuam salvos neste aparelho.');
       }
@@ -327,9 +350,15 @@
 
   async function aoReceberCredencial(resp) {
     if (!resp || !resp.credential) return;
+    // v29.3: caixinhas antes de criar a conta na nuvem (termos + dados de saúde)
+    var T = window.PROFIT_TERMOS;
+    if (T && !T.emDia(true)) {
+      var aceitou = await T.pedir({ saude: true, como: 'caixinha_login' });
+      if (!aceitou) { setAviso('Sem a autorização dos dados de saúde, o PROFIT continua só neste aparelho.'); return; }
+    }
     setAviso('Entrando…');
     try {
-      var r = await api('login', { idToken: resp.credential, aparelho: aparelho() });
+      var r = await api('login', { idToken: resp.credential, aparelho: aparelho(), aceite: T ? T.pacote('caixinha_login') : undefined });
       if (r.error === 'bloqueado') { setAviso('Esta conta está bloqueada. Fale com o responsável pelo PROFIT.'); aviso('Conta bloqueada.'); return; }
       if (r.error === 'servidor_ocupado' || r.error === 'muitas_tentativas') { setAviso('Muitos acessos agora. Tente de novo em 1 minuto.'); return; }
       if (r.error === 'cadastros_pausados') { setAviso('Novos cadastros pausados por alguns minutos. Tente de novo mais tarde.'); return; }
@@ -350,6 +379,7 @@
       if (typeof usr.relatoriosUsados === 'number') usr.relatoriosMes = hojeLocal().slice(0, 7);
       put('pfsync_user', JSON.stringify(usr));
       put('pfsync_owner', email);
+      tentouAceite = false;
       avisarPlano();
       del('pfsync_base'); del('pfsync_hash'); del('pfsync_baseidx');
       renderUI();

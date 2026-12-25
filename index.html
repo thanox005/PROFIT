@@ -14,7 +14,7 @@
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
 <title>PROFIT — Diário alimentar</title>
-<link href="css/app.css?v=29.2" rel="stylesheet"/>
+<link href="css/app.css?v=30" rel="stylesheet"/>
 
 
 <!-- ===== PATCH 1 — CSS DO FILTRO NUTRICIONAL ===== -->
@@ -60,7 +60,7 @@
   <div class="card-title" style="margin-top:12px;margin-bottom:6px;">📋 Informações do usuário</div>
   <div class="profit-form-grid">
     <label>Sexo<select class="input" id="perfilSexo"><option value="">Selecione</option><option value="m">Masculino</option><option value="f">Feminino</option></select></label>
-    <label>Idade<input class="input" id="perfilIdade" type="number" min="13" max="100" placeholder="Ex.: 30"></label>
+    <label>Idade<input class="input" id="perfilIdade" type="number" min="18" max="100" placeholder="Ex.: 30"></label>
     <label>Altura (cm)<input class="input" id="perfilAltura" type="number" min="100" max="230" placeholder="Ex.: 180"></label>
     <label>Peso atual (kg)<input class="input" id="perfilPesoAtual" type="number" min="30" max="300" step="0.1" placeholder="Ex.: 80"></label>
     <label>Peso desejado (kg)<input class="input" id="perfilPesoMeta" type="number" min="30" max="300" step="0.1" placeholder="Ex.: 75"></label>
@@ -92,7 +92,7 @@
   <div class="profit-recommendation-note">As recomendações usam os dados salvos no seu Perfil. Atualize seu perfil quando seu peso, objetivo ou rotina mudarem.</div>
 <div style="display:none"><div class="profit-form-grid">
     <label>Sexo<select class="input" id="nutSexo"><option value="">Selecione</option><option value="m">Masculino</option><option value="f">Feminino</option></select></label>
-    <label>Idade<input class="input" id="nutIdade" type="number" min="13" max="100" placeholder="Ex.: 30"></label>
+    <label>Idade<input class="input" id="nutIdade" type="number" min="18" max="100" placeholder="Ex.: 30"></label>
     <label>Altura (cm)<input class="input" id="nutAltura" type="number" min="100" max="230" placeholder="Ex.: 180"></label>
     <label>Peso (kg)<input class="input" id="nutPeso" type="number" min="30" max="300" step="0.1" placeholder="Ex.: 80"></label>
     <label>Atividade<select class="input" id="nutAtividade"><option value="1.2">Sedentário</option><option value="1.375">Levemente ativo</option><option value="1.55" selected>Moderadamente ativo</option><option value="1.725">Muito ativo</option><option value="1.9">Extremamente ativo</option></select></label>
@@ -438,6 +438,13 @@
 <button class="btn-add-base" id="abrirAdicionarAlimentoBtn" type="button">＋ Adicionar alimento</button>
 </div>
 <input class="input search" id="busca" placeholder="🔎 Procurar alimento..." type="text"/>
+<div class="atalhos" id="atalhosCard">
+<div class="atalho-abas" role="group" aria-label="Atalhos de alimentos">
+<button class="nf-chip" data-atalho="favoritos" type="button">⭐ Favoritos<span id="atalhoFavQtd"></span></button>
+<button class="nf-chip" data-atalho="recentes" type="button">🕘 Recentes</button>
+</div>
+<div class="atalhos-lista" id="atalhosLista"></div>
+</div>
 <!-- ===== PATCH 2 — SELETOR DE NUTRIENTE / NÍVEIS ===== -->
 <div class="nf-box" id="nfBox">
   <div class="nf-chips" role="group" aria-label="Nutriente do filtro">
@@ -481,7 +488,7 @@
             <small>101–200 kcal</small>
 </button>
 </div>
-<div style="
+<div class="nivel5-aviso" style="
         background:#fee2e2;
         color:var(--danger-text);
         border-radius:10px;
@@ -612,7 +619,7 @@
     </div>
 </section>
 <div class="footer">
-    PROFIT 4.0 (v29.2) • Consistência antes da perfeição 💚
+    PROFIT 4.0 (v29.3) • Consistência antes da perfeição 💚
 </div>
 <div aria-label="Atalhos por gesto" class="swipe-shortcut" id="swipeShortcut" role="slider" tabindex="0">
 <div aria-hidden="true" class="swipe-directions">
@@ -643,7 +650,7 @@
 <button class="btn btn-dark" id="gateOffline" type="button" style="width:100%">Entrar em modo offline</button>
 </div>
 <button class="btn btn-light" id="gateBackup" type="button" style="width:100%;margin-top:12px;display:none">📦 Baixar backup deste aparelho</button>
-<div class="gate-legal" style="margin-top:12px;font-size:12px;opacity:.8;text-align:center">Ao continuar, você concorda com a <a href="privacidade.html" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">Política de Privacidade</a>.</div>
+<div class="gate-legal" style="margin-top:12px;font-size:12px;opacity:.9;text-align:center">O PROFIT é para maiores de 18 anos. Antes de continuar, você confirma os <a href="termos.html" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">Termos de uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">Política de Privacidade</a>. Não usamos cookies de rastreamento; o login do Google usa cookies do próprio Google.</div>
 </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -735,14 +742,14 @@
 </div>
 </div>
 </div>
-<script src="js/foods.js?v=29.2"></script>
-<script src="js/nutrition.js?v=29.2"></script>
-<script src="js/app.js?v=29.2"></script>
-<script src="js/navigation.js?v=29.2"></script>
+<script src="js/foods.js?v=30"></script>
+<script src="js/nutrition.js?v=30"></script>
+<script src="js/app.js?v=30"></script>
+<script src="js/navigation.js?v=30"></script>
 <div class="profit-config-modal" id="profitConfigModal" aria-hidden="true">
   <div class="profit-config-backdrop" data-close-config="1"></div>
   <div class="profit-config-panel" role="dialog" aria-modal="true" aria-label="Configuração do PROFIT">
-    <div class="profit-config-head"><div><div class="card-title" style="margin:0;">⚙️ Configuração</div><div class="small-note">Notificações, lembretes, atalhos, metas e backup.</div></div><button class="btn btn-light" id="fecharConfiguracaoBtn" type="button">✕</button></div>
+    <div class="profit-config-head"><div><div class="card-title" style="margin:0;">⚙️ Configuração</div><div class="small-note">Notificações, lembretes, atalhos, metas e backup.</div></div><button class="btn btn-light" id="fecharConfiguracaoBtn" type="button" aria-label="Fechar configuração">✕</button></div>
     <div class="profit-config-body" id="profitConfigBody">
 <section class="card" id="contaCard">
 <div class="card-title">☁️ Conta e sincronização</div>
@@ -767,7 +774,7 @@
 </div>
 <button class="btn btn-danger" id="syncExcluirBtn" type="button" style="width:100%;margin-top:8px">🗑️ Excluir minha conta e dados da nuvem</button>
 </div>
-<div class="small-note legal-links" style="margin-top:12px;text-align:center"><a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a> · <a href="excluir-conta.html" target="_blank" rel="noopener">Excluir conta</a></div>
+<div class="small-note legal-links" style="margin-top:12px;text-align:center"><a href="termos.html" target="_blank" rel="noopener">Termos de uso</a> · <a href="privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a> · <a href="excluir-conta.html" target="_blank" rel="noopener">Excluir conta</a><br>Valores nutricionais aproximados, com base na Tabela TACO (NEPA/Unicamp) e na base do USDA.</div>
 </section>
 </div>
   </div>
@@ -781,11 +788,11 @@
   </div>
 </div>
 
-<script src="js/engine.js?v=29.2"></script>
+<script src="js/engine.js?v=30"></script>
 
-<script src="js/goals.js?v=29.2"></script>
-<script src="js/estimativa.js?v=29.2"></script>
-<script src="js/recomendacao.js?v=29.2"></script>
+<script src="js/goals.js?v=30"></script>
+<script src="js/estimativa.js?v=30"></script>
+<script src="js/recomendacao.js?v=30"></script>
 <div class="reward-modal" id="profitRewardModal" role="dialog" aria-modal="true" aria-labelledby="rewardModalTitle">
   <div class="reward-dialog">
     <div class="reward-dialog-head"><div><h2 id="rewardModalTitle">🎁 Suas conquistas</h2><div class="small-note" id="rewardModalSub">Escolha uma recompensa desbloqueada.</div></div><button class="reward-close" id="rewardCloseBtn" type="button" aria-label="Fechar">×</button></div>
@@ -798,20 +805,21 @@
     <div class="small-note" style="margin-top:10px">Dica: se o compartilhamento direto não estiver disponível no navegador, use “Salvar imagem” e publique pelo Instagram ou WhatsApp.</div>
   </div>
 </div>
-<script src="js/rewards.js?v=29.2"></script>
-<script src="js/atualizacao.js?v=29.2"></script>
-<script src="js/story.js?v=29.2"></script>
+<script src="js/rewards.js?v=30"></script>
+<script src="js/atualizacao.js?v=30"></script>
+<script src="js/story.js?v=30"></script>
 
-<script src="js/reminders.js?v=29.2"></script>
+<script src="js/reminders.js?v=30"></script>
 
 <!-- ===== PATCH 5 — CONTROLES DO FILTRO NUTRICIONAL ===== -->
-<script src="js/nutrition-ui.js?v=29.2"></script>
+<script src="js/nutrition-ui.js?v=30"></script>
 
-<script src="js/config.js?v=29.2"></script>
-<script src="js/sync.js?v=29.2"></script>
-<script src="js/admin.js?v=29.2"></script>
-<script src="js/instalar.js?v=29.2"></script>
-<script src="js/altura.js?v=29.2"></script>
-<script src="js/ajustes.js?v=29.2"></script>
+<script src="js/config.js?v=30"></script>
+<script src="js/termos.js?v=30"></script>
+<script src="js/sync.js?v=30"></script>
+<script src="js/admin.js?v=30"></script>
+<script src="js/instalar.js?v=30"></script>
+<script src="js/altura.js?v=30"></script>
+<script src="js/ajustes.js?v=30"></script>
 </body>
 </html>

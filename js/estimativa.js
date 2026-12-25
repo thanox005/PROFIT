@@ -1,4 +1,4 @@
-/* PROFIT 3.0 — estimativa de prazo para o peso desejado, com limites de segurança */
+/* PROFIT 3.0 — estimativa de prazo para o peso desejado, com os limites usados pelo app */
 (function () {
   'use strict';
   var KEY = 'profit_nutrition_profile_v31';
@@ -42,16 +42,16 @@
 
     var bloqueios = [], avisos = [];
     if (r.pct > r.limite) {
-      bloqueios.push('Ritmo de ' + fmt(r.pct, 2) + '% do peso por semana. O limite seguro é ' + fmt(r.limite, 2) + '%.');
+      bloqueios.push('Ritmo de ' + fmt(r.pct, 2) + '% do peso por semana. O PROFIT usa no máximo ' + fmt(r.limite, 2) + '% por semana. Converse com um profissional de saúde.');
     }
     if (tipo === 'ganhar' && r.ajusteDia > SUPERAVIT_MAX) {
-      bloqueios.push('Superávit de ~' + fmt(r.ajusteDia, 0) + ' kcal/dia. O máximo seguro é ' + SUPERAVIT_MAX + ' kcal/dia.');
+      bloqueios.push('Superávit de ~' + fmt(r.ajusteDia, 0) + ' kcal/dia. O PROFIT usa no máximo ' + SUPERAVIT_MAX + ' kcal/dia. Converse com um profissional de saúde.');
     }
     if (tdee && ingestao < (KCAL_MIN[d.sexo] || 1200)) {
-      bloqueios.push('A ingestão ficaria em ~' + fmt(ingestao, 0) + ' kcal/dia, abaixo do mínimo seguro de ' + fmt(KCAL_MIN[d.sexo] || 1200, 0) + ' kcal.');
+      bloqueios.push('A ingestão ficaria em ~' + fmt(ingestao, 0) + ' kcal/dia, abaixo do mínimo usado pelo PROFIT (' + fmt(KCAL_MIN[d.sexo] || 1200, 0) + ' kcal). Converse com um profissional de saúde.');
     }
     if (!bloqueios.length && r.pct > r.limite * 0.8) {
-      avisos.push('Ritmo perto do limite. Qualquer ajuste extra pode passar do seguro.');
+      avisos.push('Ritmo perto do limite usado pelo PROFIT. Qualquer ajuste extra pode passar dele.');
     }
 
     if (bloqueios.length) { r.status = 'bloqueado'; r.msgs = bloqueios; }
@@ -77,7 +77,7 @@
     ];
     if (r.status === 'bloqueado') {
       r.msgs.forEach(function (m) { linhas.push('• ' + m); });
-      linhas.push('<b>Prazo mínimo seguro: ' + fmt(r.mesesMin, 1) + ' meses.</b>');
+      linhas.push('<b>Prazo mínimo pelos limites do PROFIT: ' + fmt(r.mesesMin, 1) + ' meses.</b>');
     }
     if (r.status === 'atencao') r.msgs.forEach(function (m) { linhas.push('• ' + m); });
     if (r.status !== 'ok') linhas.push('Risco: ' + riscos(r.tipo));

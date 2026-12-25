@@ -315,7 +315,9 @@
     var info = [
       ['Cadastro', dataHora(u.criadoEm)], ['Último login', dataHora(u.ultimoLogin)],
       ['Último uso', quando(u.ultimoUso)], ['Aparelho', u.aparelho || '—'],
-      ['Sessões abertas', String(u.sessoes || 0)], ['Status', u.status === 'bloqueado' ? '🔒 Bloqueada' : '✅ Ativa']
+      ['Sessões abertas', String(u.sessoes || 0)], ['Status', u.status === 'bloqueado' ? '🔒 Bloqueada' : '✅ Ativa'],
+      // v29.3: aceite dos termos (versão, data/hora do servidor e como aceitou)
+      ['Aceite dos termos', u.aceite ? ('v' + u.aceite.versao + ' · ' + dataHora(u.aceite.em) + (u.aceite.saude ? ' · com saúde' : '') + ' · ' + (u.aceite.como === 'caixinha_login' ? 'caixinha no login' : 'caixinha de atualização')) : '⚠️ ainda não aceitou']
     ];
     var h = '<button type="button" class="adm-link" data-voltar="1">← Voltar para a lista</button>' +
       '<div class="adm-det-head"><span class="adm-av grande">' + esc(inicial(u)) + '</span><div><b>' + esc(u.nome || 'Sem nome') + '</b>' +

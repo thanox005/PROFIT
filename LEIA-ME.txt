@@ -164,3 +164,39 @@ NOVIDADES v29.2 (acessos do painel admin)
 - A lista de acessos não para mais numa linha vazia ou fora de ordem da aba "acessos".
 - Code.gs v29.2. Arquivos alterados desde a v29.1: js/admin.js, js/sync.js, css/app.css,
   index.html, sw.js. Depois de colar o Code.gs: salvar e criar NOVA VERSÃO da implantação.
+
+NOVIDADES v29.3 (revisão legal)
+- Página nova termos.html (Termos de uso). privacidade.html reescrita: dados coletados
+  (inclui acessos, aparelho, plano, contador de resumos, aceite), empresas que recebem
+  (Google, GitHub, Google Play), cookies, prazos, direitos LGPD, IA, 18+, segurança.
+- Responsável, e-mail de contato e prazo de conta parada (12 meses) já preenchidos nas páginas.
+  Crie a caixa de e-mail de contato antes de publicar.
+- Caixinhas de aceite (nada vem marcado): "18+ e aceito os Termos e a Política" para usar o app
+  e autorização separada para guardar dados de saúde na nuvem (pedida ao entrar com Google).
+  Quem já usa o app vê as caixinhas uma vez ao abrir a v29.3.
+- Code.gs v29.3: grava o aceite (versão, data/hora do servidor, como aceitou) na coluna N
+  "aceite" e nos acessos; sem aceite da versão atual o servidor não guarda dados novos na nuvem.
+  Excluir conta apaga também os registros de acesso dela.
+- Idade mínima 18 nos campos de idade. Textos "limite seguro" trocados por "limite usado pelo
+  PROFIT". Tela do Pro diz que a assinatura ainda não está à venda e avisa da renovação.
+- Contraste: texto escuro nos botões verdes e cores do tema claro mais fortes.
+  Esc fecha Configuração e lembrete de medidas. Crédito TACO/USDA na Configuração.
+- Para mudar os termos no futuro: troque a versão em js/termos.js (VERSAO), no Code.gs
+  (TERMOS_VERSAO) e no topo de termos.html e privacidade.html; todos aceitam de novo.
+- Arquivos alterados desde a v29.2: index.html, sw.js, css/app.css, js/termos.js (novo),
+  js/sync.js, js/app.js, js/admin.js, js/estimativa.js, js/recomendacao.js,
+  termos.html (novo), privacidade.html, excluir-conta.html, LEIA-ME.txt.
+
+NOVIDADES v30 (alimentos favoritos e recentes)
+- Alimentação > Descubra alimentos: logo abaixo da busca há "⭐ Favoritos" e "🕘 Recentes".
+  A ☆ ao lado de cada alimento marca ou desmarca o favorito.
+- Tocar em um atalho já abre com o último peso usado, ali mesmo. Falta só "Adicionar alimento".
+- Recentes: os 10 últimos alimentos diferentes do diário (também os de antes da v30).
+- Favoritos acompanham a conta em todos os aparelhos e entram no backup. Funcionam sem internet.
+- Livre em todos os planos. O Code.gs NÃO muda: continua o da v29.3.
+- Corrigido: a pergunta de remover um alimento do diário mostrava "undefined" no lugar do nome.
+- Corrigido: no tema escuro, o nome do alimento, o "+", o "Todos" e o aviso do Nível 5 ficavam
+  claros em fundo claro. A caixa de peso também não abre mais atrás do menu de baixo.
+- Privacidade: "alimentos favoritos" entrou na lista de dados.
+- Arquivos alterados desde a v29.3: index.html, sw.js, css/app.css, js/app.js,
+  privacidade.html, LEIA-ME.txt.

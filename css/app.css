@@ -1488,3 +1488,37 @@ div.adm-acesso{cursor:default}
 
 /* v29.2: acesso "abriu o app" */
 .adm-acesso.t-abriu{border-color:#38bdf866}
+
+/* v29.3: contraste (WCAG AA 4,5:1) — texto escuro sobre o verde e cores do tema claro */
+.btn-green,.btn-add-base{color:#052e16 !important}
+.profile-avatar{color:#052e16}
+body.light,html.light,html[data-theme="light"],body[data-theme="light"]{--muted:#5b6b7f;--green-text:#15803d;--header-sub:#5b6b7f}
+/* v29.3: aceite dos termos */
+.termos-modal{z-index:100001 !important}
+.termos-check{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;margin:10px 0;cursor:pointer}
+.termos-check input{width:20px;height:20px;flex:0 0 20px;margin-top:2px;accent-color:#22c55e}
+.termos-check a{color:var(--green-text);text-decoration:underline}
+.termos-nota{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4}
+.termos-erro{font-size:13px;color:#f87171;min-height:0;margin-top:6px}
+#termosModal [hidden]{display:none !important}
+
+/* v30 — favoritos e recentes */
+.atalhos{margin-bottom:12px}
+.atalho-abas{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:7px}
+.atalhos-lista{display:flex;flex-direction:column;gap:6px;max-height:262px;overflow-y:auto;padding-right:2px}
+.atalhos-lista .food{padding:6px 10px 6px 4px}
+.atalho-info{flex:1;min-width:0;text-align:left;background:none;border:0;color:inherit;padding:5px 0}
+.atalho-info .food-name,.atalho-info .food-meta{display:block}
+.atalho-vazio{border:1px dashed var(--border);border-radius:13px;padding:14px 10px;text-align:center;font-size:12px;color:var(--muted)}
+.food-list .food{padding-left:4px}
+.food-list .food-info{flex:1}
+.fav-btn{flex:0 0 36px;width:36px;height:40px;background:none;border:0;padding:0;font-size:21px;line-height:1;color:var(--muted)}
+.fav-btn.on{color:#fbbf24}
+body.light .fav-btn.on,html.light .fav-btn.on,html[data-theme="light"] .fav-btn.on{color:#b45309}
+/* a caixa de peso não fica atrás do menu de baixo */
+.selected{scroll-margin:12px 0 96px;margin-bottom:12px}
+/* fundos claros no tema escuro: o texto claro sumia (nome do alimento, "+", Todos, Nível 5, ×) */
+.selected{--muted:#475569;--green-text:#15803d;color:#172033}
+.add-food,.custom-badge{--green-text:#15803d}
+.level.active{color:#166534}
+.custom-food-delete,.remove,.nivel5-aviso{--danger-text:#b91c1c}
