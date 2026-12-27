@@ -106,7 +106,9 @@ const TEXTOS_LIMITE = {
     compartilhar: { titulo:"📲 Compartilhar é do Pro",
         texto:"No plano Free você copia o resumo à mão: toque e segure no texto da prévia, selecione tudo, copie e cole no WhatsApp. Com o PROFIT Pro o resumo vai direto." },
     relatorios: { titulo:"📊 Limite de resumos do mês" },
-    favoritos: { titulo:"⭐ Limite de favoritos" }
+    favoritos: { titulo:"⭐ Limite de favoritos" },
+    revisoes: { titulo:"🔒 Histórico das semanas é do Pro",
+        texto:"Cada revisão que você conclui fica guardada na sua conta. Com o PROFIT Pro você abre todas elas e compara uma semana com a outra." }
 };
 
 function mostrarLimitePlano(motivo){
@@ -139,6 +141,7 @@ function mostrarLimitePlano(motivo){
                 '<li>🥗 Alimentos próprios sem limite</li>' +
                 '<li>⭐ Alimentos favoritos sem limite</li>' +
                 '<li>📊 Resumos sem limite</li>' +
+                '<li>🗓️ Histórico das revisões da semana, com comparação</li>' +
                 '<li>📋 Copiar e compartilhar o resumo com um toque</li>' +
                 '<li>💚 Seus dados continuam salvos se o plano vencer</li>' +
               '</ul>' +

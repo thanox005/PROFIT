@@ -232,3 +232,40 @@ NOVIDADES v32 (abrir rápido com sinal fraco)
   "usuarios" e "dados" para a planilha principal. Contas excluídas depois da cópia voltam:
   apague essas linhas de novo.
 - Esta é a única versão a publicar: já leva v29.3, v30 e v31.
+
+NOVIDADES v33 (revisão da semana)
+- Início: a pessoa escolhe um dia da semana e, nesse dia, aparece um cartão com o resumo dos
+  7 dias anteriores (dias com registro, refeições, água e o alimento mais presente).
+- Peso é opcional e vai para o mesmo histórico de peso. Dá para concluir sem pesar ou pular.
+- Se não abrir o app no dia, o cartão espera mais 2 dias e some sozinho.
+- O convite aparece uma vez para quem já tem 3 dias de diário. Liga, desliga e muda o dia em
+  Perfil > Configuração. Só aparece ao abrir o app: não avisa com o app fechado.
+- No dia da revisão, o pedido de medidas não abre por cima; fica para outro dia.
+- Livre em todos os planos. O Code.gs NÃO muda: continua o da v32.
+- Arquivos alterados desde a v32: index.html, sw.js, css/app.css, js/engine.js,
+  js/revisao.js (novo), LEIA-ME.txt.
+
+NOVIDADES v34 (histórico das revisões, no Pro)
+- Cada revisão concluída vira um registro separado do diário (chave profit_revisoes): dias, refeições,
+  alimentos, água, alimento mais presente e o peso do dia, se foi anotado.
+- Free: guarda e mostra só quantas revisões há, com cadeado. Pro, Fundador e Nutri: abrem todas e
+  comparam duas semanas lado a lado, em Evolução. Quem vira Pro já encontra as semanas antigas.
+- Plano vencido: tranca de novo, sem apagar nada.
+- Revisão desligada ou recusada: não guarda e não mostra nada. Pular também não guarda. O que já foi
+  guardado volta a aparecer se a pessoa ligar de novo.
+- O cadeado é na tela: são números do diário da própria pessoa. O Code.gs NÃO muda: continua o da v32.
+- Esta versão já leva a v33. Arquivos alterados desde a v32: index.html, sw.js, termos.html,
+  privacidade.html, css/app.css, js/app.js, js/engine.js, js/revisao.js (novo), LEIA-ME.txt.
+
+NOVIDADES v35 (boas-vindas no 1º acesso)
+- Quem abre pela primeira vez vê 3 passos (objetivo, sobre você, rotina) e sai com a meta pronta.
+  A conta é a mesma do Perfil: o guia só preenche os campos de lá. O último quadro mostra os limites do Free.
+- Quem já tem qualquer dado não vê o guia. Com conta Google, o app espera a nuvem responder antes de decidir.
+- Dá para pular; o botão "Montar em 3 passos" fica em Perfil até a meta ser calculada.
+- Guarda só profit_guia = "feito" ou "pulou", junto da conta.
+- No primeiro acesso não aparecem mais o pedido de medidas nem o lembrete de backup.
+- Correção: ao trocar de conta no mesmo aparelho, a tela recarrega e não carrega dados da conta anterior.
+- O Code.gs NÃO muda: continua o da v32.
+- Esta versão já leva a v33 e a v34. Arquivos alterados desde a v32: index.html, sw.js, termos.html,
+  privacidade.html, css/app.css, js/app.js, js/engine.js, js/recomendacao.js, js/reminders.js, js/sync.js,
+  js/revisao.js (novo), js/guia.js (novo), LEIA-ME.txt.

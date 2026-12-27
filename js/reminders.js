@@ -28,6 +28,7 @@
     // Recheck after the interface is ready. Never downloads without user confirmation.
     setTimeout(() => {
       try { if(localStorage.getItem(key) === "1") return; } catch(e) {}
+      if(window.PROFIT_GUIA && window.PROFIT_GUIA.novo()) return;   // v35: não pede backup a quem acabou de chegar
       const wantsBackup = confirm(
         "🌙 LEMBRETE NOTURNO DO PROFIT\n\n" +
         "Antes de encerrar o dia, que tal guardar uma cópia dos seus dados?\n\n" +

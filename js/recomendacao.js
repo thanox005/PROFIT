@@ -157,6 +157,7 @@
     renderTargets(r);
     atualizarAlertas();
     if (typeof toast === 'function') toast('Recomendação atualizada. 🎯');
+    return r;   // v35: o guia de boas-vindas mostra o resultado
   }
 
   /* Alertas coloridos no "Seu dia" */
@@ -257,6 +258,6 @@
     atualizarAlertas();
   }
 
-  window.PROFIT_RECOMENDACAO = { calcular: calcularPuro, cor: cor };
+  window.PROFIT_RECOMENDACAO = { calcular: calcularPuro, cor: cor, atualizar: calcularUI };
   setTimeout(iniciar, 300);
 })();

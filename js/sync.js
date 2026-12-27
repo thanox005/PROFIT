@@ -366,13 +366,14 @@
       if (!r.ok) { setAviso('Não foi possível entrar. Tente novamente.'); return; }
 
       var email = (r.user && r.user.email) || '';
-      var dono = get('pfsync_owner');
+      var dono = get('pfsync_owner'), trocou = false;
       if (dono && dono !== email && Object.keys(snapshot()).length) {
         if (!confirm('Este aparelho tem dados de outra conta (' + dono + ').\n\nOK = remover esses dados deste aparelho e entrar com a nova conta\nCancelar = não entrar')) {
           try { await api('logout', { session: r.session }); } catch (e) {}
           setAviso(''); return;
         }
         removerDadosLocais();
+        trocou = true;
       }
       put('pfsync_session', r.session);
       put('pfsync_exp', r.exp);
@@ -385,6 +386,7 @@
       del('pfsync_base'); del('pfsync_hash'); del('pfsync_baseidx');
       renderUI();
       await sincronizar('login');
+      if (trocou) location.reload();   // v35: tira da memória da tela os dados da conta anterior
     } catch (e) {
       setAviso('Sem conexão. Tente novamente.');
     }
