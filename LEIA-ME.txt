@@ -269,3 +269,7 @@ NOVIDADES v35 (boas-vindas no 1º acesso)
 - Esta versão já leva a v33 e a v34. Arquivos alterados desde a v32: index.html, sw.js, termos.html,
   privacidade.html, css/app.css, js/app.js, js/engine.js, js/recomendacao.js, js/reminders.js, js/sync.js,
   js/revisao.js (novo), js/guia.js (novo), LEIA-ME.txt.
+
+NOVIDADES v36
+- Repetir a refeição: no Diário, um toque copia o café, almoço etc. de ontem (ou da última vez, em até 7 dias), com Desfazer.
+- O sw.js apaga só as versões antigas do PROFIT, e não a cópia offline dos outros apps do mesmo endereço.

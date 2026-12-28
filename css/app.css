@@ -1582,3 +1582,14 @@ body.light .fav-btn.on,html.light .fav-btn.on,html[data-theme="light"] .fav-btn.
 .guia-macros b{display:block;color:var(--text);font-size:14px;margin-top:2px}
 .guia-free{border:1px solid var(--border);background:var(--soft);border-radius:13px;padding:12px 14px;margin-top:12px;font-size:13.5px;line-height:1.7}
 .guia-free ul{list-style:none;margin:4px 0 0;padding:0}
+
+.btn-danger{--danger-text:#b91c1c}   /* v36: "Limpar dia" não dava para ler no tema escuro */
+/* v36: repetir a refeição de ontem */
+#repetirBox{border:1px dashed var(--border);border-radius:13px;padding:10px;margin-bottom:12px}
+.repetir-titulo{font-size:12px;font-weight:bold;margin-bottom:7px}
+.repetir-info{flex:1;min-width:0}
+.repetir-itens{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.repetir-btn,.repetir-ok .btn{width:auto;flex-shrink:0;min-height:44px;padding:9px 12px;font-size:12px}
+.repetir-ok{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+.repetir-ok+.repetir-titulo{margin-top:10px}
+#repetirBox .entry:last-child{margin-bottom:0}

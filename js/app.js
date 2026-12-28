@@ -1557,6 +1557,102 @@ function renderDiario(){
 
 
 /* =========================================================
+   REPETIR A REFEIÇÃO DE ONTEM (v36)
+   Para cada refeição que ainda não foi lançada no dia aberto, oferece a última igual
+   dos 7 dias anteriores (quase sempre, a de ontem). Um toque copia os itens com id novo.
+========================================================= */
+
+const DIAS_REPETIR = 7;
+let repeticao = null;        /* { data, tipo, ids }: a última cópia, para o Desfazer */
+let repetirEm = 0;
+
+function diaAntes(data, n){
+    const d = dataObj(data);
+    d.setDate(d.getDate() - n);
+    return dataISO(d);
+}
+
+function itensDaRefeicao(data, tipo){
+    const l = historico[data];
+    return Array.isArray(l) ? l.filter(i => i && i.refeicao === tipo && i.alimento) : [];
+}
+
+function refeicoesParaRepetir(){
+    if(!DATA_OK.test(dataAtual) || dataAtual > hoje()) return [];
+    return Object.keys(refeicoes).map(tipo => {
+        if(itensDaRefeicao(dataAtual, tipo).length) return null;
+        for(let n = 1; n <= DIAS_REPETIR; n++){
+            const dia = diaAntes(dataAtual, n), itens = itensDaRefeicao(dia, tipo);
+            if(itens.length) return { tipo, dia, n, itens };
+        }
+        return null;
+    }).filter(Boolean);
+}
+
+function nomeDoDiaRepetir(r){
+    if(r.n === 1) return dataAtual === hoje() ? "ontem" : "do dia anterior";
+    return ["domingo","segunda","terça","quarta","quinta","sexta","sábado"][dataObj(r.dia).getDay()] + ", " + r.dia.slice(8) + "/" + r.dia.slice(5,7);
+}
+
+function renderRepetir(){
+    const box = $("repetirBox");
+    if(!box) return;
+    if(repeticao && (repeticao.data !== dataAtual || !diario().some(i => repeticao.ids.includes(i.id)))) repeticao = null;
+    const lista = refeicoesParaRepetir();
+    box.hidden = !lista.length && !repeticao;
+    let html = "";
+    if(repeticao){
+        html += '<div class="repetir-ok" role="status"><span>✅ ' + escHtml(refeicoes[repeticao.tipo].nome) + ' repetido. Ajuste o peso no ✎ se mudou.</span>' +
+            '<button class="btn btn-light" data-desfazer type="button">Desfazer</button></div>';
+    }
+    if(lista.length){
+        html += '<div class="repetir-titulo">🔁 Comeu igual? Repita com um toque</div>' + lista.map(r => {
+            const kcal = r.itens.reduce((s,i) => s + (Number(i.kcal) || 0), 0);
+            return '<div class="entry"><div class="repetir-info"><div class="entry-name">' + escHtml(refeicoes[r.tipo].nome) + '</div>' +
+                '<div class="entry-meta">' + escHtml(nomeDoDiaRepetir(r)) + ' • ' + numero(kcal) + ' kcal</div>' +
+                '<div class="entry-meta repetir-itens">' + escHtml(r.itens.map(i => i.alimento).join(", ")) + '</div></div>' +
+                '<button class="btn btn-green repetir-btn" data-repetir="' + r.tipo + '" type="button" aria-label="Repetir ' + escHtml(refeicoes[r.tipo].nome) + '">Repetir</button></div>';
+        }).join("");
+    }
+    box.innerHTML = html;
+    box.querySelectorAll("[data-repetir]").forEach(b => { b.onclick = () => repetirRefeicao(b.dataset.repetir); });
+    const d = box.querySelector("[data-desfazer]");
+    if(d) d.onclick = desfazerRepeticao;
+}
+
+function trocarItensDoDia(novos){
+    const antes = historico[dataAtual];
+    historico[dataAtual] = novos;
+    if(salvarJSONStorage("nutri_historico", historico)) return true;
+    historico[dataAtual] = antes;
+    toast("Não foi possível salvar neste aparelho.");
+    return false;
+}
+
+function repetirRefeicao(tipo){
+    if(Date.now() - repetirEm < 600) return;      /* toque duplo não pode lançar a refeição de baixo */
+    const r = refeicoesParaRepetir().find(x => x.tipo === tipo);
+    if(!r){ renderRepetir(); return; }
+    repetirEm = Date.now();
+    const base = Date.now();
+    const copia = r.itens.map((i, n) => Object.assign({}, i, { id: base + n + Math.random() }));
+    if(!trocarItensDoDia(diario().concat(copia))) return;
+    repeticao = { data:dataAtual, tipo, ids:copia.map(i => i.id) };
+    atualizarTudo();
+    toast(copia.length === 1 ? "1 alimento adicionado! 💚" : copia.length + " alimentos adicionados! 💚");
+}
+
+function desfazerRepeticao(){
+    if(!repeticao || repeticao.data !== dataAtual) return;
+    const ids = repeticao.ids;
+    if(!trocarItensDoDia(diario().filter(i => !ids.includes(i.id)))) return;
+    repeticao = null;
+    atualizarTudo();
+    toast("Refeição desfeita.");
+}
+
+
+/* =========================================================
    RESUMO
 ========================================================= */
 
@@ -2125,6 +2221,8 @@ function atualizarTudo(){
     renderAlimentos();
 
     renderAtalhos();
+
+    renderRepetir();
 
     renderDiario();
 

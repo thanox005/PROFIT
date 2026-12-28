@@ -1,6 +1,6 @@
 /* PROFIT — Service Worker (offline).
    Ao publicar uma nova versão do app, aumente CACHE_VERSION (ex.: profit-v4). */
-const CACHE_VERSION = "profit-v35";
+const CACHE_VERSION = "profit-v36";
 const ARQUIVOS = [
   "./",
   "./index.html",
@@ -53,7 +53,8 @@ self.addEventListener("activate", event => {
   event.waitUntil(
     caches.keys()
       .then(chaves => Promise.all(
-        chaves.filter(c => c !== CACHE_VERSION).map(c => caches.delete(c))
+        chaves.filter(c => c.startsWith("profit-") && c !== CACHE_VERSION)   /* v36: só as versões antigas do PROFIT; os outros apps do mesmo endereço ficam */
+          .map(c => caches.delete(c))
       ))
       .then(() => self.clients.claim())
   );
