@@ -273,3 +273,10 @@ NOVIDADES v35 (boas-vindas no 1º acesso)
 NOVIDADES v36
 - Repetir a refeição: no Diário, um toque copia o café, almoço etc. de ontem (ou da última vez, em até 7 dias), com Desfazer.
 - O sw.js apaga só as versões antigas do PROFIT, e não a cópia offline dos outros apps do mesmo endereço.
+
+NOVIDADES v37 (data nova dos termos)
+- Termos de uso e Política de Privacidade passam para a versão 2026-12-28: o texto já citava as revisões da semana,
+  mas a data era a antiga. Quem já usa vê o aceite uma vez, ao abrir. Nenhum dado é apagado.
+- O Code.gs MUDA (só a data dos termos). Não há função nova para rodar.
+- Ordem: 1) cole o Codigo.gs e salve; 2) suba o site; 3) com o site no ar, crie a Nova versão da implantação.
+- Arquivos alterados desde a v36: index.html, sw.js, termos.html, privacidade.html, js/termos.js, LEIA-ME.txt.

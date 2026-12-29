@@ -4,7 +4,7 @@
    O registro oficial (com a hora do servidor) fica no servidor; aqui fica uma cópia local. */
 (function () {
   'use strict';
-  var VERSAO = '2026-12-22';            // mude junto com termos.html, privacidade.html e o Code.gs
+  var VERSAO = '2026-12-28';            // mude junto com termos.html, privacidade.html e o Code.gs
   var KEY = 'pfaceite';                 // fora de nutri_/profit_: não vai para backup nem sync
   var IDADE_MIN = 18;
   function $(id) { return document.getElementById(id); }
